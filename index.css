@@ -1,4 +1,6 @@
-/* ============ TEMA ============ */
+/* ============================================================
+   1. TEMA O'ZGARUVCHILARI
+   ============================================================ */
 :root {
   --fon: #0a0e14;
   --karta: #141a24;
@@ -12,6 +14,9 @@
   --sariq: #ffd740;
   --binafsha: #b388ff;
   --soya: rgba(0, 0, 0, 0.4);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --mono: "JetBrains Mono", "Consolas", monospace;
 }
 
 [data-tema="kunduz"] {
@@ -29,12 +34,19 @@
   --soya: rgba(0, 0, 0, 0.08);
 }
 
+/* ============================================================
+   2. ASOS
+   ============================================================ */
 * { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
 
 body {
   background: var(--fon);
   color: var(--matn);
-  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
   min-height: 100vh;
   padding-bottom: 80px;
   -webkit-font-smoothing: antialiased;
@@ -54,26 +66,44 @@ body::before {
 }
 [data-tema="kunduz"] body::before { opacity: 0.3; }
 
-/* ============ YUQORI ============ */
+/* ============================================================
+   3. YUQORI PANEL
+   ============================================================ */
 .yuqori {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 20px;
+  padding: 14px 20px;
   background: var(--karta);
   border-bottom: 1px solid var(--chegara);
   position: sticky;
   top: 0;
   z-index: 100;
   backdrop-filter: blur(10px);
-  transition: background 0.3s ease;
+  transition: background 0.3s ease, border-color 0.3s ease;
 }
+
 .yuqori-chap { display: flex; align-items: center; gap: 10px; }
-.logo { color: var(--aksent); font-size: 22px; text-shadow: 0 0 12px var(--aksent); }
-.yuqori h1 { font-size: 16px; font-weight: 700; letter-spacing: 3px; }
+
+.logo {
+  color: var(--aksent);
+  font-size: 22px;
+  line-height: 1;
+  text-shadow: 0 0 12px var(--aksent);
+  transition: color 0.3s ease;
+}
+
+.yuqori h1 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--matn);
+}
+
 .yuqori-ong { display: flex; align-items: center; gap: 8px; }
+
 .soat {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--mono);
   font-size: 13px;
   color: var(--aksent);
   letter-spacing: 1px;
@@ -85,17 +115,32 @@ body::before {
   color: var(--aksent);
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   font-size: 16px;
+  line-height: 1;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: 0.2s;
 }
-.icon-btn:hover { border-color: var(--aksent); box-shadow: 0 0 12px rgba(0, 229, 255, 0.3); }
+.icon-btn:hover {
+  border-color: var(--aksent);
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.3);
+}
 .icon-btn:active { transform: scale(0.94); }
 
-/* ============ ASOSIY ============ */
-.asosiy { padding: 12px 16px 20px; max-width: 720px; margin: 0 auto; }
+/* ============================================================
+   4. ASOSIY KONTENT
+   ============================================================ */
+.asosiy {
+  padding: 12px 16px 20px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
 .bolim { margin-bottom: 24px; }
+
 .bolim-sarlavha {
   font-size: 11px;
   letter-spacing: 2px;
@@ -103,22 +148,26 @@ body::before {
   font-weight: 600;
   margin: 8px 4px 12px;
 }
+
 .jami-belgi {
   color: var(--aksent);
   font-size: 10px;
   margin-left: 4px;
 }
 
-/* ============ KASSA ============ */
+/* ============================================================
+   5. KASSA HOLATI
+   ============================================================ */
 .kassa-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+
 .kassa-karta {
   background: var(--karta);
   border: 1px solid var(--chegara);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 14px;
   position: relative;
   overflow: hidden;
@@ -146,19 +195,23 @@ body::before {
   gap: 6px;
   margin-bottom: 8px;
 }
-.kassa-icon { font-size: 16px; }
+
+.kassa-icon { font-size: 16px; line-height: 1; }
+
 .kassa-nom {
   font-size: 10px;
   letter-spacing: 1.5px;
   color: var(--xira);
   font-weight: 600;
 }
+
 .kassa-sum {
   display: block;
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--mono);
   font-size: 17px;
   font-weight: 700;
   color: var(--rang);
+  word-break: break-all;
 }
 
 .kassa-jami {
@@ -174,20 +227,23 @@ body::before {
 }
 .kassa-jami span:first-child { color: var(--xira); }
 .kassa-jami span:last-child {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--mono);
   font-weight: 700;
   color: var(--aksent);
   font-size: 16px;
 }
 
-/* ============ KUNLIK ============ */
+/* ============================================================
+   6. KUNLIK KO'RSATKICHLAR
+   ============================================================ */
 .kunlik-karta {
   background: var(--karta);
   border: 1px solid var(--chegara);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 16px 18px;
   box-shadow: 0 2px 8px var(--soya);
 }
+
 .kunlik-qator {
   display: flex;
   justify-content: space-between;
@@ -196,30 +252,45 @@ body::before {
   color: var(--xira);
 }
 .kunlik-qator .val {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--mono);
   color: var(--matn);
   font-weight: 600;
 }
-.kunlik-qator.katta { font-size: 16px; color: var(--matn); font-weight: 600; }
+.kunlik-qator.katta {
+  font-size: 16px;
+  color: var(--matn);
+  font-weight: 600;
+}
 .kunlik-qator.katta .val { font-size: 18px; }
+
 .val.yashil { color: var(--yashil); text-shadow: 0 0 8px rgba(0, 230, 118, 0.4); }
 .val.qizil  { color: var(--qizil); }
+
 .kunlik-ajratgich {
   height: 1px;
   background: var(--chegara);
   margin: 8px 0;
 }
 
-/* ============ JADVAL ============ */
+/* ============================================================
+   7. JADVAL
+   ============================================================ */
 .jadval-wrap {
   background: var(--karta);
   border: 1px solid var(--chegara);
-  border-radius: 16px;
+  border-radius: var(--radius);
   overflow: hidden;
   box-shadow: 0 2px 8px var(--soya);
 }
-.jadval { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+.jadval {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
 .jadval thead { background: var(--karta2); }
+
 .jadval th {
   padding: 10px 8px;
   text-align: left;
@@ -228,34 +299,56 @@ body::before {
   color: var(--xira);
   font-weight: 600;
   border-bottom: 1px solid var(--chegara);
+  white-space: nowrap;
 }
+
 .jadval td {
   padding: 10px 8px;
   border-bottom: 1px solid rgba(31, 41, 55, 0.5);
   color: var(--matn);
+  vertical-align: middle;
 }
-[data-tema="kunduz"] .jadval td { border-bottom-color: rgba(209, 217, 230, 0.6); }
+[data-tema="kunduz"] .jadval td {
+  border-bottom-color: rgba(209, 217, 230, 0.6);
+}
+
 .jadval tbody tr:last-child td { border-bottom: none; }
 .jadval tbody tr:hover { background: rgba(0, 229, 255, 0.03); }
+
 .jadval .markaz { text-align: center; }
-.jadval .ong { text-align: right; font-family: "JetBrains Mono", monospace; }
-.jadval .bosh { text-align: center; color: var(--xira); padding: 24px; }
+.jadval .ong {
+  text-align: right;
+  font-family: var(--mono);
+}
+.jadval .bosh {
+  text-align: center;
+  color: var(--xira);
+  padding: 24px;
+}
 .jadval .kod {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--mono);
   color: var(--aksent);
   font-size: 12px;
+  font-weight: 600;
 }
-.jadval .mijoz-nasiya { color: var(--qizil); font-size: 11px; }
+.jadval .mijoz-nasiya {
+  color: var(--qizil);
+  font-size: 11px;
+}
 
-/* ============ EXCEL YUKLASH ============ */
+/* ============================================================
+   8. EXCEL YUKLASH
+   ============================================================ */
 .excel-karta {
   background: var(--karta);
   border: 1px solid var(--chegara);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 16px;
   box-shadow: 0 2px 8px var(--soya);
 }
+
 .excel-qator { margin-bottom: 4px; }
+
 .excel-btn {
   background: linear-gradient(135deg, #1b5e20, #00e676);
   color: #fff;
@@ -263,6 +356,7 @@ body::before {
   margin-top: 0;
 }
 .excel-btn:hover { box-shadow: 0 6px 24px rgba(0, 230, 118, 0.4); }
+
 .excel-ajratgich {
   text-align: center;
   font-size: 11px;
@@ -270,12 +364,17 @@ body::before {
   margin: 14px 0;
   letter-spacing: 1px;
 }
+
 .excel-sana-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin-bottom: 4px;
 }
+
+/* ============================================================
+   9. FORMA ELEMENTLARI
+   ============================================================ */
 .label {
   display: block;
   font-size: 11px;
@@ -284,12 +383,13 @@ body::before {
   font-weight: 600;
   margin: 0 0 6px;
 }
+
 .input {
   width: 100%;
   padding: 12px 14px;
   background: var(--karta2);
   border: 1px solid var(--chegara);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   color: var(--matn);
   font-size: 14px;
   font-family: inherit;
@@ -301,7 +401,9 @@ body::before {
   box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.1);
 }
 
-/* ============ TUGMA ============ */
+/* ============================================================
+   10. TUGMALAR
+   ============================================================ */
 .asosiy-btn {
   width: 100%;
   padding: 15px;
@@ -313,17 +415,104 @@ body::before {
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 1.5px;
+  font-family: inherit;
   cursor: pointer;
   transition: 0.2s;
   box-shadow: 0 4px 16px rgba(0, 229, 255, 0.25);
 }
 .asosiy-btn:hover { box-shadow: 0 6px 24px rgba(0, 229, 255, 0.4); }
 .asosiy-btn:active { transform: scale(0.98); }
-.asosiy-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+.asosiy-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
 
-/* ============ MOBIL ============ */
-@media (max-width: 380px) {
+/* ============================================================
+   11. PASTKI TAB (config.js dan qo'shiladi)
+   ============================================================ */
+.pastki-tab {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: var(--karta);
+  border-top: 1px solid var(--chegara);
+  box-shadow: 0 -2px 10px var(--soya);
+  z-index: 1000;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pastki-tab .tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  text-decoration: none;
+  color: var(--xira);
+  font-size: 12px;
+  transition: 0.2s;
+}
+.pastki-tab .tab.aktiv { color: var(--aksent); }
+.pastki-tab .tab-icon { font-size: 20px; line-height: 1; }
+.pastki-tab .tab-nom { margin-top: 2px; }
+
+/* ============================================================
+   12. TOAST
+   ============================================================ */
+#toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: 14px;
+  font-family: inherit;
+  z-index: 9999;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  max-width: 90%;
+  text-align: center;
+}
+
+/* ============================================================
+   13. MOBIL MOSLASHUV
+   ============================================================ */
+@media (max-width: 480px) {
   .kassa-sum { font-size: 15px; }
+  .jadval { font-size: 12px; }
+  .jadval th, .jadval td { padding: 8px 6px; }
+}
+
+@media (max-width: 380px) {
+  .yuqori { padding: 12px 14px; }
+  .yuqori h1 { font-size: 14px; letter-spacing: 2px; }
+  .soat { font-size: 11px; }
+  .icon-btn { width: 34px; height: 34px; font-size: 14px; }
+
+  .asosiy { padding: 10px 12px 20px; }
+
+  .kassa-grid { gap: 8px; }
+  .kassa-karta { padding: 12px; }
+  .kassa-sum { font-size: 13px; }
+
+  .kunlik-karta { padding: 14px; }
+  .kunlik-qator { font-size: 13px; }
+  .kunlik-qator.katta .val { font-size: 16px; }
+
   .jadval { font-size: 11px; }
-  .jadval th, .jadval td { padding: 8px 5px; }
+  .jadval th, .jadval td { padding: 8px 4px; }
+
+  .excel-sana-grid { grid-template-columns: 1fr; }
+
+  .asosiy-btn { padding: 13px; font-size: 13px; }
+}
+
+@media (max-width: 340px) {
+  .kassa-grid { grid-template-columns: 1fr; }
+  .kassa-sum { font-size: 15px; }
 }
