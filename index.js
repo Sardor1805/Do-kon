@@ -157,10 +157,11 @@ function jadvalChiz(sotuvlar) {
 }
 
 // ================= EXCEL EKSPORT =================
+// ================= EXCEL EKSPORT =================
 async function excelYukla(sanaBoshi, sanaTugashi, faylNomi) {
   try {
     let so_rov = sb.from("sotuvlar")
-      .select("sotuv_narx, sana, tavarlar(kod, model, marka, tan_narx)")
+      .select("sana, tavarlar(kod, model, marka, tan_narx)")
       .order("sana", { ascending: true });
 
     if (sanaBoshi) so_rov = so_rov.gte("sana", sanaBoshi);
@@ -182,13 +183,12 @@ async function excelYukla(sanaBoshi, sanaTugashi, faylNomi) {
         "Marka": t.marka || "",
         "Tan narx": Number(t.tan_narx) || 0,
         "Soni": 1,
-        "Sotuv narxi": Number(s.sotuv_narx) || 0,
         "Sotilgan sana": fmtSana(s.sana),
       };
     });
 
+    // JAMI qatori (faqat tan narx bo'yicha)
     const jamiTanNarx = qatorlar.reduce((a, q) => a + q["Tan narx"], 0);
-    const jamiSotuv = qatorlar.reduce((a, q) => a + q["Sotuv narxi"], 0);
     const jamiSoni = qatorlar.length;
 
     qatorlar.push({});
@@ -196,20 +196,19 @@ async function excelYukla(sanaBoshi, sanaTugashi, faylNomi) {
       "Tavar kodi": "JAMI",
       "Soni": jamiSoni,
       "Tan narx": jamiTanNarx,
-      "Sotuv narxi": jamiSotuv,
     });
 
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(qatorlar);
 
+    // Ustun kengliklari (6 ta ustun)
     ws["!cols"] = [
-      { wch: 14 },
-      { wch: 18 },
-      { wch: 12 },
-      { wch: 12 },
-      { wch: 6 },
-      { wch: 12 },
-      { wch: 18 },
+      { wch: 14 },  // Tavar kodi
+      { wch: 18 },  // Model
+      { wch: 12 },  // Marka
+      { wch: 12 },  // Tan narx
+      { wch: 6 },   // Soni
+      { wch: 18 },  // Sotilgan sana
     ];
 
     XLSX.utils.book_append_sheet(wb, ws, "Sotuvlar");
@@ -220,7 +219,6 @@ async function excelYukla(sanaBoshi, sanaTugashi, faylNomi) {
     toast("Xato: " + e.message, "error");
   }
 }
-
 // Bugungi sotuvlar
 document.getElementById("excel-bugun").addEventListener("click", () => {
   const boshi = bugunBoshi();
