@@ -1,17 +1,15 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="uz" data-tema="tungi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e14">
 <link rel="manifest" href="manifest.json">
-<title>Kassa</title>
-<link rel="stylesheet" href="index.css">
-
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-
+<title>Kassa — Do'kon</title>
+<link rel="stylesheet" href="index.css">
 </head>
 <body>
 
@@ -21,6 +19,7 @@
     <h1>KASSA</h1>
   </div>
   <div class="yuqori-ong">
+    <button id="tema-tugma" class="icon-btn" title="Tema">🌙</button>
     <span id="soat" class="soat">--:--</span>
     <button id="yangila" class="icon-btn" title="Yangilash">↻</button>
   </div>
@@ -28,36 +27,48 @@
 
 <main class="asosiy">
 
-  <!-- KASSA HOLATI -->
+  <!-- KASSA HOLATI (JAMI) -->
   <section class="bolim">
-    <h2 class="bolim-sarlavha">KASSA HOLATI</h2>
+    <h2 class="bolim-sarlavha">KASSA HOLATI <span class="jami-belgi">(JAMI)</span></h2>
     <div class="kassa-grid">
       <div class="kassa-karta naqd">
-        <span class="kassa-icon">💵</span>
-        <span class="kassa-nom">NAQD</span>
+        <div class="kassa-yuqori">
+          <span class="kassa-icon">💵</span>
+          <span class="kassa-nom">NAQD</span>
+        </div>
         <span class="kassa-sum" id="kassa-naqd">0</span>
       </div>
       <div class="kassa-karta karta">
-        <span class="kassa-icon">💳</span>
-        <span class="kassa-nom">KARTA</span>
+        <div class="kassa-yuqori">
+          <span class="kassa-icon">💳</span>
+          <span class="kassa-nom">KARTA</span>
+        </div>
         <span class="kassa-sum" id="kassa-karta">0</span>
       </div>
-      <div class="kassa-karta qarz">
-        <span class="kassa-icon">📝</span>
-        <span class="kassa-nom">QARZ</span>
-        <span class="kassa-sum" id="kassa-qarz">0</span>
-      </div>
       <div class="kassa-karta plastik">
-        <span class="kassa-icon">🏦</span>
-        <span class="kassa-nom">PLASTIK</span>
+        <div class="kassa-yuqori">
+          <span class="kassa-icon">🏦</span>
+          <span class="kassa-nom">PLASTIK</span>
+        </div>
         <span class="kassa-sum" id="kassa-plastik">0</span>
       </div>
+      <div class="kassa-karta qarz">
+        <div class="kassa-yuqori">
+          <span class="kassa-icon">📝</span>
+          <span class="kassa-nom">QARZ</span>
+        </div>
+        <span class="kassa-sum" id="kassa-qarz">0</span>
+      </div>
+    </div>
+    <div class="kassa-jami">
+      <span>Jami kassa:</span>
+      <span id="kassa-jami">0</span>
     </div>
   </section>
 
   <!-- KUNLIK KO'RSATKICHLAR -->
   <section class="bolim">
-    <h2 class="bolim-sarlavha">KUNLIK</h2>
+    <h2 class="bolim-sarlavha">BUGUNGI KO'RSATKICHLAR</h2>
     <div class="kunlik-karta">
       <div class="kunlik-qator">
         <span>Tushum</span>
@@ -83,9 +94,9 @@
     </div>
   </section>
 
-  <!-- SOTILGAN TAVARLAR -->
+  <!-- SOTILGAN TAVARLAR (BUGUN) -->
   <section class="bolim">
-    <h2 class="bolim-sarlavha">SOTILGAN TAVARLAR</h2>
+    <h2 class="bolim-sarlavha">BUGUN SOTILGAN TAVARLAR</h2>
     <div class="jadval-wrap">
       <table class="jadval">
         <thead>
@@ -105,9 +116,36 @@
     </div>
   </section>
 
+  <!-- EXCEL YUKLAB OLISH -->
+  <section class="bolim">
+    <h2 class="bolim-sarlavha">HISOBOTNI YUKLAB OLISH</h2>
+    <div class="excel-karta">
+      <div class="excel-qator">
+        <button id="excel-bugun" class="asosiy-btn excel-btn">
+          📥 Bugungi sotuvlar (.xls)
+        </button>
+      </div>
+      <div class="excel-ajratgich">yoki sana oralig'i</div>
+      <div class="excel-sana-grid">
+        <div>
+          <label class="label">Boshlanish</label>
+          <input type="date" id="excel-bos" class="input">
+        </div>
+        <div>
+          <label class="label">Tugash</label>
+          <input type="date" id="excel-tug" class="input">
+        </div>
+      </div>
+      <button id="excel-oralik" class="asosiy-btn excel-btn">
+        📥 Tanlangan oraliq (.xls)
+      </button>
+    </div>
+  </section>
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="index.js"></script>
 </body>
