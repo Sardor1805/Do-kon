@@ -1,3 +1,18 @@
+// ================= TEMA =================
+function temaYangila() {
+  const joriy = localStorage.getItem("tema") || "tungi";
+  document.documentElement.setAttribute("data-tema", joriy);
+  document.getElementById("tema-tugma").textContent = joriy === "tungi" ? "☀️" : "🌙";
+  document.querySelector('meta[name="theme-color"]').content = joriy === "tungi" ? "#0a0e14" : "#f5f7fa";
+}
+
+document.getElementById("tema-tugma").addEventListener("click", () => {
+  const joriy = document.documentElement.getAttribute("data-tema");
+  const yangi = joriy === "tungi" ? "kunduz" : "tungi";
+  localStorage.setItem("tema", yangi);
+  temaYangila();
+});
+
 // ================= SOAT =================
 function soatniYangila() {
   document.getElementById("soat").textContent = new Date().toTimeString().slice(0, 5);
@@ -13,56 +28,132 @@ document.querySelectorAll(".tab-tugma").forEach(btn => {
     document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("aktiv"));
     btn.classList.add("aktiv");
     document.getElementById("panel-" + btn.dataset.tab).classList.add("aktiv");
-    // "tavar" -> "sotuv" ga aylantirish (amallar_log dagi turi bilan mos)
     const logTuri = btn.dataset.tab === "tavar" ? "sotuv" : btn.dataset.tab;
     amallarniYukla(logTuri);
   });
 });
 
-// ================= TAVAR QIDIRISH (case-insensitive) =================
+// ================= GLOBAL =================
 let joriyTavar = null;
-const kodInput = document.getElementById("tavar-kod");
+let barchaTavarlar = [];
+const qidiruvInput = document.getElementById("tavar-qidiruv");
+const natijalarEl = document.getElementById("qidiruv-natijalar");
+const infoEl = document.getElementById("tavar-info");
+const sotuvNarxEl = document.getElementById("sotuv-narx");
+const soniInput = document.getElementById("sotuv-soni");
 
-kodInput.addEventListener("input", async () => {
-  const kod = kodInput.value.trim();
-  const info = document.getElementById("tavar-info");
-  joriyTavar = null;
-  if (!kod) { info.classList.add("gizli"); return; }
-
-  console.log("[QIDIRUV] kod:", kod);
-
-  const { data, error } = await sb.from("tavarlar")
+// ================= TAVARLARNI YUKLASH =================
+async function tavarlarniYukla() {
+  const { data } = await sb.from("tavarlar")
     .select("*, turlar(nomi)")
-    .ilike("kod", `%${kod}%`)
-    .limit(1)
-    .maybeSingle();
+    .gt("soni", 0)
+    .order("kod");
+  barchaTavarlar = data || [];
+}
 
-  if (error) {
-    console.error("[QIDIRUV] xato:", error);
-    info.classList.remove("gizli");
-    info.classList.add("yoq");
-    info.innerHTML = `<div class="nom">Qidiruv xatosi</div><div class="qator"><span>${error.message}</span></div>`;
+// ================= QIDIRUV (universal) =================
+let qTimer = null;
+qidiruvInput.addEventListener("input", () => {
+  clearTimeout(qTimer);
+  qTimer = setTimeout(qidir, 200);
+});
+
+function qidir() {
+  const matn = qidiruvInput.value.trim().toLowerCase();
+  joriyTavar = null;
+  infoEl.classList.add("gizli");
+
+  if (!matn) {
+    natijalarEl.classList.add("gizli");
     return;
   }
 
-  if (data) {
-    joriyTavar = data;
-    console.log("[QIDIRUV] topildi:", data);
-    info.classList.remove("gizli", "yoq");
-    info.innerHTML = `
-      <div class="nom">${data.model || ""} ${data.marka || ""}</div>
-      <div class="qator"><span>Kod</span><b>${data.kod}</b></div>
-      <div class="qator"><span>Tur</span><b>${data.turlar?.nomi || "—"}</b></div>
-      <div class="qator"><span>Tan narx</span><b>${fmtSom(data.tan_narx)}</b></div>
-      <div class="qator"><span>Omborda</span><b>${data.soni} ta</b></div>`;
-    if (!document.getElementById("sotuv-narx").value) {
-      document.getElementById("sotuv-narx").value = data.tan_narx || "";
-    }
-  } else {
-    console.log("[QIDIRUV] topilmadi");
-    info.classList.remove("gizli");
-    info.classList.add("yoq");
-    info.innerHTML = `<div class="nom">Kod topilmadi</div><div class="qator"><span>Omborda bu kod yo'q</span></div>`;
+  const natijalar = barchaTavarlar.filter(t => {
+    const m = [t.kod, t.model, t.marka, t.turlar?.nomi]
+      .filter(Boolean).join(" ").toLowerCase();
+    return m.includes(matn);
+  }).slice(0, 20);
+
+  if (!natijalar.length) {
+    natijalarEl.classList.remove("gizli");
+    natijalarEl.innerHTML = `<div class="qidiruv-bosh">Hech narsa topilmadi</div>`;
+    return;
+  }
+
+  natijalarEl.classList.remove("gizli");
+  natijalarEl.innerHTML = natijalar.map(t => `
+    <div class="qidiruv-item" data-id="${t.id}">
+      <span class="q-kod">${t.kod}</span>
+      <div class="q-info">
+        <div class="q-model">${t.model || "—"}</div>
+        <div class="q-marka">${t.marka || ""}${t.turlar?.nomi ? " · " + t.turlar.nomi : ""}</div>
+      </div>
+      <span class="q-soni">${t.soni} ta</span>
+    </div>
+  `).join("");
+
+  natijalarEl.querySelectorAll(".qidiruv-item").forEach(item => {
+    item.addEventListener("click", () => tavarTanla(item.dataset.id));
+  });
+}
+
+// ================= TAVAR TANLASH =================
+function tavarTanla(id) {
+  const t = barchaTavarlar.find(x => String(x.id) === String(id));
+  if (!t) return;
+
+  joriyTavar = t;
+
+  // Natijalarni yopish
+  natijalarEl.classList.add("gizli");
+  qidiruvInput.value = t.kod;
+
+  // Info ko'rsatish
+  infoEl.classList.remove("gizli");
+  infoEl.innerHTML = `
+    <div class="nom">${t.model || ""} ${t.marka || ""}</div>
+    <div class="qator"><span>Kod</span><b>${t.kod}</b></div>
+    <div class="qator"><span>Tur</span><b>${t.turlar?.nomi || "—"}</b></div>
+    <div class="qator"><span>Tan narx</span><b>${fmtSom(t.tan_narx)}</b></div>
+    <div class="qator"><span>Omborda</span><b>${t.soni} ta</b></div>`;
+
+  // Soni 1 ga
+  soniInput.value = 1;
+  soniInput.max = t.soni;
+
+  // Sotuv narxi = tan narx (minimal)
+  sotuvNarxEl.value = t.tan_narx || "";
+  sotuvNarxEl.min = t.tan_narx || 0;
+  document.getElementById("min-narx-belgi").textContent = `(min: ${fmtSom(t.tan_narx)})`;
+}
+
+// ================= SONI +/− =================
+document.getElementById("soni-kam").addEventListener("click", () => {
+  const v = Number(soniInput.value) || 1;
+  if (v > 1) soniInput.value = v - 1;
+});
+document.getElementById("soni-kop").addEventListener("click", () => {
+  const v = Number(soniInput.value) || 1;
+  const max = joriyTavar ? joriyTavar.soni : 999;
+  if (v < max) soniInput.value = v + 1;
+});
+
+// Soni qo'lda kiritilganda tekshirish
+soniInput.addEventListener("input", () => {
+  let v = parseInt(soniInput.value) || 1;
+  if (v < 1) v = 1;
+  if (joriyTavar && v > joriyTavar.soni) v = joriyTavar.soni;
+  soniInput.value = v;
+});
+
+// ================= SOTUV NARXI TEKSHIRUVI =================
+sotuvNarxEl.addEventListener("input", () => {
+  if (!joriyTavar) return;
+  const min = Number(joriyTavar.tan_narx) || 0;
+  const v = Number(sotuvNarxEl.value) || 0;
+  if (v < min) {
+    sotuvNarxEl.value = min;
+    toast(`Sotuv narxi tan narxdan kam bo'lmaydi (${fmtSom(min)})`, "error");
   }
 });
 
@@ -82,7 +173,7 @@ document.querySelectorAll('input[name="xizmat-tolov"]').forEach(r => {
   });
 });
 
-// ================= MIJOZLARNI YUKLASH =================
+// ================= MIJOZLAR =================
 async function mijozlarniYukla() {
   const { data } = await sb.from("mijozlar").select("id, ismi").order("ismi");
   const ops = `<option value="">— Mijoz tanlang —</option>` +
@@ -93,93 +184,76 @@ async function mijozlarniYukla() {
 
 // ================= TAVAR SOTISH =================
 document.getElementById("tavar-saqlash").addEventListener("click", async () => {
-  console.log("========== TAVAR SOTISH BOSHLANDI ==========");
-
-  const kod = kodInput.value.trim();
-  const narx = Number(document.getElementById("sotuv-narx").value);
+  const soni = parseInt(soniInput.value) || 1;
+  const narx = Number(sotuvNarxEl.value);
   const tolov = document.querySelector('input[name="tolov"]:checked').value;
   const mijozId = document.getElementById("mijoz-select").value || null;
 
-  console.log("kod:", kod, "narx:", narx, "tolov:", tolov, "mijozId:", mijozId);
-  console.log("joriyTavar:", joriyTavar);
-
-  if (!kod) return toast("Tavar kodini kiriting", "error");
-  if (!joriyTavar) return toast("Bunday kod omborda yo'q", "error");
+  if (!joriyTavar) return toast("Tavarni tanlang", "error");
   if (!narx || narx <= 0) return toast("Sotuv narxini kiriting", "error");
-  if (joriyTavar.soni < 1) return toast("Omborda tavar qolmagan", "error");
+  if (narx < joriyTavar.tan_narx) return toast(`Sotuv narxi tan narxdan kam bo'lmaydi`, "error");
+  if (soni < 1) return toast("Soni kamida 1", "error");
+  if (soni > joriyTavar.soni) return toast(`Omborda faqat ${joriyTavar.soni} ta`, "error");
   if (tolov === "nasiya" && !mijozId) return toast("Nasiyada mijoz majburiy", "error");
 
   const btn = document.getElementById("tavar-saqlash");
   btn.disabled = true;
 
-  // ---------- QADAM 1: sotuvlar ga yozish ----------
-  console.log("[1] sotuvlar ga yozilmoqda...");
-  const sotuvPayload = {
-    tavar_id: joriyTavar.id,
-    sotuv_narx: narx,
-    tolov_turi: tolov,
-    mijoz_id: mijozId,
-  };
-  console.log("[1] payload:", sotuvPayload);
+  try {
+    // 1) sotuvlar ga yozish (har bir dona uchun alohida)
+    const sotuvlar = [];
+    for (let i = 0; i < soni; i++) {
+      sotuvlar.push({
+        tavar_id: joriyTavar.id,
+        sotuv_narx: narx,
+        tolov_turi: tolov,
+        mijoz_id: mijozId,
+      });
+    }
 
-  const { data: sotuv, error: sotuvError } = await sb.from("sotuvlar")
-    .insert(sotuvPayload)
-    .select()
-    .single();
+    const { data: sotuvData, error: sotuvError } = await sb.from("sotuvlar")
+      .insert(sotuvlar).select();
+    if (sotuvError) throw sotuvError;
 
-  if (sotuvError) {
-    console.error("[1] XATO:", sotuvError);
-    toast("Sotuv xato: " + sotuvError.message, "error");
-    btn.disabled = false;
-    return;
+    // 2) ombordan kamaytirish
+    const { error: updateError } = await sb.from("tavarlar")
+      .update({ soni: joriyTavar.soni - soni })
+      .eq("id", joriyTavar.id);
+    if (updateError) console.error("update xato:", updateError);
+
+    // 3) amallar_log
+    const tavsif = `${joriyTavar.kod} × ${soni} sotildi — ${fmtSom(narx * soni)} (${tolov})`;
+    const { error: logError } = await sb.from("amallar_log").insert({
+      turi: "sotuv",
+      tavsif,
+      payload: {
+        sotuv_ids: sotuvData.map(s => s.id),
+        tavar_id: joriyTavar.id,
+        soni: soni,
+        soni_oldingi: joriyTavar.soni,
+      },
+    });
+    if (logError) console.error("log xato:", logError);
+
+    toast(`${soni} ta sotildi`, "ok");
+
+    // Tozalash
+    qidiruvInput.value = "";
+    infoEl.classList.add("gizli");
+    natijalarEl.classList.add("gizli");
+    soniInput.value = 1;
+    sotuvNarxEl.value = "";
+    document.getElementById("min-narx-belgi").textContent = "";
+    joriyTavar = null;
+
+    // Tavarlarni qayta yuklash
+    await tavarlarniYukla();
+    amallarniYukla("sotuv");
+  } catch (e) {
+    console.error(e);
+    toast("Xato: " + e.message, "error");
   }
-  console.log("[1] OK, sotuv:", sotuv);
-
-  // ---------- QADAM 2: ombordan kamaytirish ----------
-  console.log("[2] ombordan kamaytirilmoqda...");
-  const { error: updateError } = await sb.from("tavarlar")
-    .update({ soni: joriyTavar.soni - 1 })
-    .eq("id", joriyTavar.id);
-  if (updateError) console.error("[2] XATO:", updateError);
-  else console.log("[2] OK");
-
-  // ---------- QADAM 3: amallar_log ga yozish ----------
-  console.log("[3] amallar_log ga yozilmoqda...");
-  const logPayload = {
-    turi: "sotuv",
-    tavsif: `${joriyTavar.kod} sotildi — ${fmtSom(narx)} (${tolov})`,
-    payload: {
-      sotuv_id: sotuv.id,
-      tavar_id: joriyTavar.id,
-      soni_oldingi: joriyTavar.soni,
-    },
-  };
-  console.log("[3] payload:", logPayload);
-
-  const { data: logData, error: logError } = await sb.from("amallar_log")
-    .insert(logPayload)
-    .select()
-    .single();
-
-  if (logError) {
-    console.error("[3] XATO:", logError);
-    toast("Log xato: " + logError.message, "error");
-  } else {
-    console.log("[3] OK, log:", logData);
-    toast("Sotuv saqlandi", "ok");
-  }
-
-  // ---------- TOZALASH ----------
-  kodInput.value = "";
-  document.getElementById("sotuv-narx").value = "";
-  document.getElementById("tavar-info").classList.add("gizli");
-  joriyTavar = null;
   btn.disabled = false;
-
-  console.log("========== TUGADI ==========");
-
-  // Amallarni qayta yuklash — "sotuv" turi bilan
-  await amallarniYukla("sotuv");
 });
 
 // ================= XIZMAT =================
@@ -201,7 +275,7 @@ document.getElementById("xizmat-saqlash").addEventListener("click", async () => 
 
   const { data, error } = await sb.from("xizmatlar").insert(insertData).select().single();
   if (error) {
-    console.error("xizmat insert xato:", error);
+    console.error(error);
     toast("Xato: " + error.message, "error");
     btn.disabled = false;
     return;
@@ -222,7 +296,7 @@ document.getElementById("xizmat-saqlash").addEventListener("click", async () => 
   amallarniYukla("xizmat");
 });
 
-// ================= XARAJAT (3 to'lov turi) =================
+// ================= XARAJAT =================
 document.getElementById("xarajat-saqlash").addEventListener("click", async () => {
   const izoh = document.getElementById("xarajat-izoh").value.trim();
   const narx = Number(document.getElementById("xarajat-narx").value);
@@ -236,7 +310,7 @@ document.getElementById("xarajat-saqlash").addEventListener("click", async () =>
 
   const { data, error } = await sb.from("xarajatlar").insert({ izoh, narx, tolov_turi }).select().single();
   if (error) {
-    console.error("xarajat insert xato:", error);
+    console.error(error);
     toast("Xato: " + error.message, "error");
     btn.disabled = false;
     return;
@@ -259,13 +333,8 @@ document.getElementById("xarajat-saqlash").addEventListener("click", async () =>
 // ================= OXIRGI 10 AMAL =================
 async function amallarniYukla(turi) {
   const konteyner = document.getElementById("amallar-" + (turi === "sotuv" ? "tavar" : turi));
-  if (!konteyner) {
-    console.warn("[AMALLAR] konteyner topilmadi:", turi);
-    return;
-  }
+  if (!konteyner) return;
   konteyner.innerHTML = `<div class="amal-bosh">Yuklanmoqda...</div>`;
-
-  console.log("[AMALLAR] yuklanmoqda, turi:", turi);
 
   const { data, error } = await sb.from("amallar_log")
     .select("*")
@@ -274,12 +343,9 @@ async function amallarniYukla(turi) {
     .limit(10);
 
   if (error) {
-    console.error("[AMALLAR] xato:", error);
     konteyner.innerHTML = `<div class="amal-bosh">Xato: ${error.message}</div>`;
     return;
   }
-
-  console.log("[AMALLAR] natija:", data);
 
   if (!data || !data.length) {
     konteyner.innerHTML = `<div class="amal-bosh">Amal yo'q</div>`;
@@ -303,25 +369,28 @@ async function amallarniYukla(turi) {
 async function bekorQil(logId, turi) {
   if (!confirm("Bu amalni bekor qilishni tasdiqlaysizmi?")) return;
 
-  console.log("[BEKOR] logId:", logId, "turi:", turi);
-
   const { data: log, error: logError } = await sb.from("amallar_log")
     .select("payload").eq("id", logId).single();
 
   if (logError || !log) {
-    console.error("[BEKOR] log topilmadi:", logError);
     toast("Log topilmadi", "error");
     return;
   }
 
   const payload = log.payload || {};
-  console.log("[BEKOR] payload:", payload);
 
   if (turi === "sotuv") {
-    if (payload.sotuv_id) await sb.from("sotuvlar").delete().eq("id", payload.sotuv_id);
+    // Barcha sotuvlarni o'chirish
+    if (payload.sotuv_ids && payload.sotuv_ids.length) {
+      await sb.from("sotuvlar").delete().in("id", payload.sotuv_ids);
+    } else if (payload.sotuv_id) {
+      await sb.from("sotuvlar").delete().eq("id", payload.sotuv_id);
+    }
+    // Omborga qaytarish
     if (payload.tavar_id) {
       const { data: t } = await sb.from("tavarlar").select("soni").eq("id", payload.tavar_id).single();
-      if (t) await sb.from("tavarlar").update({ soni: t.soni + 1 }).eq("id", payload.tavar_id);
+      const qaytarish = payload.soni || 1;
+      if (t) await sb.from("tavarlar").update({ soni: t.soni + qaytarish }).eq("id", payload.tavar_id);
     }
   } else if (turi === "xizmat") {
     if (payload.xizmat_id) await sb.from("xizmatlar").delete().eq("id", payload.xizmat_id);
@@ -331,6 +400,7 @@ async function bekorQil(logId, turi) {
 
   await sb.from("amallar_log").update({ bekor_qilindi: true }).eq("id", logId);
   toast("Bekor qilindi", "ok");
+  await tavarlarniYukla();
   amallarniYukla(turi);
 }
 
@@ -343,8 +413,8 @@ document.getElementById("skaner-btn").addEventListener("click", () => {
     { facingMode: "environment" },
     { fps: 10, qrbox: { width: 250, height: 150 } },
     (matn) => {
-      kodInput.value = matn;
-      kodInput.dispatchEvent(new Event("input"));
+      qidiruvInput.value = matn;
+      qidir();
       skanerniYop();
     },
     () => {}
@@ -358,5 +428,7 @@ function skanerniYop() {
 document.getElementById("skaner-yop").addEventListener("click", skanerniYop);
 
 // ================= ISHGA TUSHIRISH =================
+temaYangila();
 mijozlarniYukla();
+tavarlarniYukla();
 amallarniYukla("sotuv");
