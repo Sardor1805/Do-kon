@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="uz" data-tema="tungi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Sotuv</title>
+<title>Sotuv — Do'kon</title>
 <link rel="stylesheet" href="sotuv.css">
 </head>
 <body>
@@ -19,6 +19,7 @@
     <h1>SOTUV</h1>
   </div>
   <div class="yuqori-ong">
+    <button id="tema-tugma" class="icon-btn" title="Tema">🌙</button>
     <span id="soat" class="soat">--:--</span>
   </div>
 </header>
@@ -35,17 +36,32 @@
   <!-- ============ TAB: TAVAR SOTUVI ============ -->
   <section class="tab-panel aktiv" id="panel-tavar">
     <div class="forma">
-      <label class="label">Tavar kodi</label>
+      <label class="label">Tavar qidirish</label>
       <div class="kod-qator">
-        <input type="text" id="tavar-kod" class="input kod-input"
-               placeholder="C5212 yoki skanerlash..." autocomplete="off">
+        <input type="text" id="tavar-qidiruv" class="input kod-input"
+               placeholder="Kod, model yoki marka..." autocomplete="off">
         <button id="skaner-btn" class="icon-btn skaner" title="Skanerlash">📷</button>
       </div>
+
+      <!-- Qidiruv natijalari (pastda chiqadi) -->
+      <div id="qidiruv-natijalar" class="qidiruv-natijalar gizli"></div>
+
+      <!-- Tanlangan tavar ma'lumoti -->
       <div id="tavar-info" class="tavar-info gizli"></div>
 
-      <label class="label">Sotuv narxi</label>
+      <!-- Soni -->
+      <label class="label">Soni</label>
+      <div class="soni-qator">
+        <button class="soni-btn" id="soni-kam">−</button>
+        <input type="number" id="sotuv-soni" class="input soni-input" value="1" min="1" inputmode="numeric">
+        <button class="soni-btn" id="soni-kop">+</button>
+      </div>
+
+      <!-- Sotuv narxi -->
+      <label class="label">Sotuv narxi <span id="min-narx-belgi" class="xira"></span></label>
       <input type="number" id="sotuv-narx" class="input" placeholder="0" inputmode="numeric">
 
+      <!-- To'lov turi -->
       <label class="label">To'lov turi</label>
       <div class="tolov-grid">
         <label class="tolov-opt naqd">
