@@ -75,10 +75,6 @@
         <span class="val" id="kun-tushum">0</span>
       </div>
       <div class="kunlik-qator">
-        <span>Tavar qiymati</span>
-        <span class="val" id="kun-tavar">0</span>
-      </div>
-      <div class="kunlik-qator">
         <span>Chiqim</span>
         <span class="val qizil" id="kun-chiqim">0</span>
       </div>
@@ -87,16 +83,12 @@
         <span>Sof foyda</span>
         <span class="val yashil" id="kun-foyda">0</span>
       </div>
-      <div class="kunlik-qator">
-        <span>Sotilgan soni</span>
-        <span class="val" id="kun-soni">0 ta</span>
-      </div>
     </div>
   </section>
 
-  <!-- SOTILGAN TAVARLAR (BUGUN) -->
+  <!-- KUNLIK SAVDO TARIXI -->
   <section class="bolim">
-    <h2 class="bolim-sarlavha">BUGUN SOTILGAN TAVARLAR</h2>
+    <h2 class="bolim-sarlavha">BUGUNGI SAVDO TARIXI</h2>
     <div class="jadval-wrap">
       <table class="jadval">
         <thead>
@@ -116,36 +108,9 @@
     </div>
   </section>
 
-  <!-- EXCEL YUKLAB OLISH -->
-  <section class="bolim">
-    <h2 class="bolim-sarlavha">HISOBOTNI YUKLAB OLISH</h2>
-    <div class="excel-karta">
-      <div class="excel-qator">
-        <button id="excel-bugun" class="asosiy-btn excel-btn">
-          📥 Bugungi sotuvlar (.xls)
-        </button>
-      </div>
-      <div class="excel-ajratgich">yoki sana oralig'i</div>
-      <div class="excel-sana-grid">
-        <div>
-          <label class="label">Boshlanish</label>
-          <input type="date" id="excel-bos" class="input">
-        </div>
-        <div>
-          <label class="label">Tugash</label>
-          <input type="date" id="excel-tug" class="input">
-        </div>
-      </div>
-      <button id="excel-oralik" class="asosiy-btn excel-btn">
-        📥 Tanlangan oraliq (.xls)
-      </button>
-    </div>
-  </section>
-
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="index.js"></script>
 </body>
