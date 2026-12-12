@@ -1,109 +1,284 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="uz" data-tema="tungi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hisobot</title>
-  <link rel="stylesheet" href="hisobot.css">
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#2563eb">
-  <link rel="icon" href="icon-192.png">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0e14">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Hisobot — Do'kon</title>
+<link rel="stylesheet" href="hisobot.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
 
-  <!-- SARLAVHA -->
-  <header class="header">
-    <button class="back-btn" onclick="window.location.href='index.html'">←</button>
-    <h1>📊 Hisobot</h1>
-  </header>
+<header class="yuqori">
+  <div class="yuqori-chap">
+    <span class="logo">▣</span>
+    <h1>HISOBOT</h1>
+  </div>
+  <div class="yuqori-ong">
+    <button id="tema-tugma" class="icon-btn" title="Tema">🌙</button>
+    <span id="soat" class="soat">--:--</span>
+    <button id="yangila" class="icon-btn" title="Yangilash">↻</button>
+  </div>
+</header>
 
-  <main class="container">
+<main class="asosiy">
 
-    <!-- JORIY OY STATISTIKA -->
-    <section class="stats">
-      <div class="stat-card">
-        <span class="stat-label">💰 Oylik tushum</span>
-        <span class="stat-value" id="statTushum">—</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">💸 Oylik xarajat</span>
-        <span class="stat-value red" id="statXarajat">—</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">📈 Sof foyda</span>
-        <span class="stat-value green" id="statFoyda">—</span>
-      </div>
-    </section>
+  <!-- DAVR TUGMALARI -->
+  <div class="davr-tugmalar">
+    <button class="davr-tugma aktiv" data-davr="haftalik">Haftalik</button>
+    <button class="davr-tugma" data-davr="oylik">Oylik</button>
+    <button class="davr-tugma" data-davr="umumiy">Umumiy</button>
+  </div>
 
-    <!-- DAVR TANLASH -->
-    <section class="card">
-      <h2>📅 Davr tanlash</h2>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Boshlanish</label>
-          <input type="date" id="davrBosh">
-        </div>
-        <div class="form-group">
-          <label>Tugash</label>
-          <input type="date" id="davrOxir">
-        </div>
+  <!-- ASOSIY KO'RSATKICHLAR -->
+  <section class="bolim">
+    <h2 class="bolim-sarlavha">ASOSIY KO'RSATKICHLAR</h2>
+    <div class="kunlik-karta">
+      <div class="kunlik-qator">
+        <span>Tushum</span>
+        <span class="val" id="r-tushum">0</span>
       </div>
-      <button class="btn btn-primary btn-full" id="btnXlsHisobot">📥 Hisobotni .xls yuklab olish</button>
-    </section>
+      <div class="kunlik-qator">
+        <span>Tan narx jami</span>
+        <span class="val" id="r-tan-narx">0</span>
+      </div>
+      <div class="kunlik-qator">
+        <span>Chiqim</span>
+        <span class="val qizil" id="r-chiqim">0</span>
+      </div>
+      <div class="kunlik-ajratgich"></div>
+      <div class="kunlik-qator katta">
+        <span>Sof foyda</span>
+        <span class="val yashil" id="r-foyda">0</span>
+      </div>
+      <div class="kunlik-qator">
+        <span>Sotilgan soni</span>
+        <span class="val" id="r-soni">0 ta</span>
+      </div>
+    </div>
+  </section>
 
-    <!-- OYLAR KESIMIDA -->
-    <section class="card">
-      <h2>📊 Oylar kesimida</h2>
-      <div class="table-wrap">
-        <table id="oylarTable">
+  <!-- TO'LOV TURLARI -->
+  <section class="bolim">
+    <h2 class="bolim-sarlavha">TO'LOV TURLARI</h2>
+    <div class="tolov-hisobot">
+      <div class="tolov-karta naqd">
+        <div class="tolov-nom">💵 Naqd</div>
+        <div class="tolov-sum" id="r-naqd">0</div>
+      </div>
+      <div class="tolov-karta karta">
+        <div class="tolov-nom">💳 Karta</div>
+        <div class="tolov-sum" id="r-karta">0</div>
+      </div>
+      <div class="tolov-karta plastik">
+        <div class="tolov-nom">🏦 Plastik</div>
+        <div class="tolov-sum" id="r-plastik">0</div>
+      </div>
+      <div class="tolov-karta nasiya">
+        <div class="tolov-nom">📝 Nasiya</div>
+        <div class="tolov-sum" id="r-nasiya">0</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOP 10 SOTILGAN TAVARLAR -->
+  <section class="bolim">
+    <h2 class="bolim-sarlavha">TOP 10 SOTILGAN TAVARLAR</h2>
+    <div class="jadval-wrap">
+      <table class="jadval">
+        <thead>
+          <tr>
+            <th>Kodi</th>
+            <th>Model / Marka</th>
+            <th class="markaz">Soni</th>
+            <th class="ong">Jami summa</th>
+          </tr>
+        </thead>
+        <tbody id="top-tbody">
+          <tr><td colspan="4" class="bosh">Yuklanmoqda...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- FOYDA DINAMIKASI -->
+  <section class="bolim">
+    <h2 class="bolim-sarlavha">FOYDA DINAMIKASI (7 KUN)</h2>
+    <div class="grafik-karta">
+      <canvas id="foyda-grafik"></canvas>
+    </div>
+  </section>
+
+  <!-- XIZMATLAR VA XARAJATLAR -->
+  <section class="bolim">
+    <h2 class="bolim-sarlavha">XIZMATLAR VA XARAJATLAR</h2>
+    <div class="xizmat-xarajat-grid">
+      <div class="xizmat-karta">
+        <div class="xx-sarlavha">🔧 Xizmatlar</div>
+        <div class="xx-sum yashil" id="r-xizmat">0</div>
+        <div class="xx-soni" id="r-xizmat-soni">0 ta</div>
+      </div>
+      <div class="xarajat-karta">
+        <div class="xx-sarlavha">📤 Xarajatlar</div>
+        <div class="xx-sum qizil" id="r-xarajat">0</div>
+        <div class="xx-soni" id="r-xarajat-soni">0 ta</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OMBOR QIYMATI -->
+  <section class="bolim">
+    <h2 class="bolim-sarlavha">OMBOR QIYMATI (JORIY)</h2>
+    <div class="jadval-wrap">
+      <table class="jadval">
+        <thead>
+          <tr>
+            <th>Tur</th>
+            <th class="markaz">Soni</th>
+            <th class="ong">Tannarx</th>
+          </tr>
+        </thead>
+        <tbody id="ombor-tbody">
+          <tr><td colspan="3" class="bosh">Yuklanmoqda...</td></tr>
+        </tbody>
+        <tfoot>
+          <tr class="jami">
+            <td>JAMI</td>
+            <td class="markaz" id="ombor-soni">0</td>
+            <td class="ong" id="ombor-tannarx">0</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- ICHKI SAHIFALAR -->
+  <section class="bolim">
+    <h2 class="bolim-sarlavha">ALOHIDA HISOBOTLAR</h2>
+    <div class="ichki-tugmalar">
+      <button id="tugagan-btn" class="ichki-btn">
+        <span class="ichki-icon">📦</span>
+        <span>Tugagan tavarlar</span>
+      </button>
+      <button id="sotuv-tarix-btn" class="ichki-btn">
+        <span class="ichki-icon">📅</span>
+        <span>Sotuv tarixi</span>
+      </button>
+      <button id="arxiv-btn" class="ichki-btn">
+        <span class="ichki-icon">🗄️</span>
+        <span>Arxivlangan tavarlar</span>
+      </button>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ MODAL: TUGAGAN TAVARLAR ============ -->
+<div id="tugagan-modal" class="modal gizli">
+  <div class="modal-ich">
+    <div class="modal-yuqori">
+      <span>📦 Tugagan tavarlar</span>
+      <button class="modal-yop icon-btn" data-modal="tugagan-modal">✕</button>
+    </div>
+    <div class="modal-ich-content">
+      <button id="tugagan-excel" class="asosiy-btn excel-btn">📥 Excel (.xls) yuklash</button>
+      <div class="jadval-wrap" style="margin-top: 12px;">
+        <table class="jadval">
           <thead>
             <tr>
-              <th>Oy</th>
-              <th>Tushum</th>
-              <th>Xarajat</th>
-              <th>Sof foyda</th>
+              <th>Kodi</th>
+              <th>Model / Marka</th>
+              <th class="ong">Tan narx</th>
             </tr>
           </thead>
-          <tbody>
-            <tr><td colspan="4" class="loading">Yuklanmoqda...</td></tr>
+          <tbody id="tugagan-tbody">
+            <tr><td colspan="3" class="bosh">Yuklanmoqda...</td></tr>
           </tbody>
         </table>
       </div>
-    </section>
+    </div>
+  </div>
+</div>
 
-    <!-- XARAJATLAR RO'YXATI -->
-    <section class="card">
-      <h2>📋 Xarajatlar ro'yxati (oylar bo'yicha)</h2>
-      <div id="xarajatRoyxat">
-        <p class="loading">Yuklanmoqda...</p>
+<!-- ============ MODAL: SOTUV TARIXI ============ -->
+<div id="sotuv-modal" class="modal gizli">
+  <div class="modal-ich">
+    <div class="modal-yuqori">
+      <span>📅 Sotuv tarixi</span>
+      <button class="modal-yop icon-btn" data-modal="sotuv-modal">✕</button>
+    </div>
+    <div class="modal-ich-content">
+      <div class="sana-tanlash">
+        <div>
+          <label class="label">Boshlanish</label>
+          <input type="date" id="s-bos" class="input">
+        </div>
+        <div>
+          <label class="label">Tugash</label>
+          <input type="date" id="s-tug" class="input">
+        </div>
       </div>
-    </section>
-
-    <!-- IJARACHI TO'LOV TARIXI -->
-    <section class="card">
-      <h2>📥 Ijarachi to'lov tarixini yuklab olish</h2>
-      <div class="form-group">
-        <label>Ijarachi tanlang</label>
-        <select id="ijarachiSelect">
-          <option value="">— Tanlang —</option>
-        </select>
+      <div class="sana-tugmalar">
+        <button id="s-bugun" class="kichik-btn">Bugun</button>
+        <button id="s-hafta" class="kichik-btn">Oxirgi 7 kun</button>
+        <button id="s-oy" class="kichik-btn">Oxirgi 30 kun</button>
       </div>
-      <button class="btn btn-primary btn-full" id="btnXlsTolov">📥 .xls yuklab olish</button>
-    </section>
+      <button id="sotuv-excel" class="asosiy-btn excel-btn">📥 Excel (.xls) yuklash</button>
+      <div class="jadval-wrap" style="margin-top: 12px;">
+        <table class="jadval">
+          <thead>
+            <tr>
+              <th>Sana</th>
+              <th>Kodi</th>
+              <th>Model / Marka</th>
+              <th class="ong">Sotuv</th>
+              <th>To'lov</th>
+            </tr>
+          </thead>
+          <tbody id="sotuv-tarix-tbody">
+            <tr><td colspan="5" class="bosh">Sana tanlang...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
 
-  </main>
+<!-- ============ MODAL: ARXIVLANGAN TAVARLAR ============ -->
+<div id="arxiv-modal" class="modal gizli">
+  <div class="modal-ich">
+    <div class="modal-yuqori">
+      <span>🗄️ Arxivlangan tavarlar</span>
+      <button class="modal-yop icon-btn" data-modal="arxiv-modal">✕</button>
+    </div>
+    <div class="modal-ich-content">
+      <button id="arxiv-excel" class="asosiy-btn excel-btn">📥 Excel (.xls) yuklash</button>
+      <div class="jadval-wrap" style="margin-top: 12px;">
+        <table class="jadval">
+          <thead>
+            <tr>
+              <th>Kodi</th>
+              <th>Model / Marka</th>
+              <th class="ong">Tan narx</th>
+            </tr>
+          </thead>
+          <tbody id="arxiv-tbody">
+            <tr><td colspan="3" class="bosh">Yuklanmoqda...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
 
-  <!-- PASTKI TUGMALAR -->
-  <nav class="bottom-nav">
-    <button class="nav-btn" data-page="ijarachi">👥 Ijarachi</button>
-    <button class="nav-btn" data-page="xarajat">💸 Xarajat</button>
-    <button class="nav-btn active" data-page="hisobot">📊 Hisobot</button>
-    <button class="nav-btn" data-page="navbatchi">👮 Navbatchi</button>
-  </nav>
-
-  <script src="config.js"></script>
-  <script src="hisobot.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script src="hisobot.js"></script>
 </body>
 </html>
