@@ -1,244 +1,527 @@
-// ============================================
-// HISOBOT SAHIFASI — LOGIKA (YANGI JADVAL BILAN)
-// ============================================
-
-const params = new URLSearchParams(window.location.search);
-const kvId = params.get('id');
-
-let barchaIjarachi = [];
-
-const OYLAR = ["Yanvar","Fevral","Mart","Aprel","May","Iyun",
-               "Iyul","Avgust","Sentabr","Oktyabr","Noyabr","Dekabr"];
-
-// ---------- YORDAMCHI ----------
-
-function pulFmt(n) {
-  return Math.round(Number(n)).toLocaleString('uz-UZ') + " so'm";
+// ================= TEMA =================
+function temaYangila() {
+  const joriy = localStorage.getItem("tema") || "tungi";
+  document.documentElement.setAttribute("data-tema", joriy);
+  document.getElementById("tema-tugma").textContent = joriy === "tungi" ? "☀️" : "🌙";
+  document.querySelector('meta[name="theme-color"]').content = joriy === "tungi" ? "#0a0e14" : "#f5f7fa";
 }
 
-function oyNomi(d) {
-  return `${OYLAR[d.getMonth()]} ${d.getFullYear()}`;
+document.getElementById("tema-tugma").addEventListener("click", () => {
+  const joriy = document.documentElement.getAttribute("data-tema");
+  const yangi = joriy === "tungi" ? "kunduz" : "tungi";
+  localStorage.setItem("tema", yangi);
+  temaYangila();
+});
+
+// ================= SOAT =================
+function soatniYangila() {
+  document.getElementById("soat").textContent = new Date().toTimeString().slice(0, 5);
+}
+setInterval(soatniYangila, 1000);
+soatniYangila();
+tablarniChiz();
+
+// ================= GLOBAL =================
+let joriyDavr = "haftalik";
+let grafik = null;
+let tugaganTavarlar = [];
+let arxivTavarlar = [];
+
+// ================= DAVR TUGMALARI =================
+document.querySelectorAll(".davr-tugma").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".davr-tugma").forEach(b => b.classList.remove("aktiv"));
+    btn.classList.add("aktiv");
+    joriyDavr = btn.dataset.davr;
+    yukla();
+  });
+});
+
+// ================= YANGILASH =================
+document.getElementById("yangila").addEventListener("click", yukla);
+
+// ================= DAVR ORALIG'I =================
+function davrOraligi() {
+  const now = new Date();
+  const boshi = new Date();
+
+  if (joriyDavr === "haftalik") boshi.setDate(now.getDate() - 7);
+  else if (joriyDavr === "oylik") boshi.setDate(now.getDate() - 30);
+  else return { boshi: null, tugashi: null }; // umumiy
+
+  boshi.setHours(0, 0, 0, 0);
+  return { boshi: boshi.toISOString(), tugashi: now.toISOString() };
 }
 
-function bugungiOyBosh() {
-  const d = new Date();
-  return new Date(d.getFullYear(), d.getMonth(), 1);
-}
+// ================= ASOSIY YUKLASH =================
+async function yukla() {
+  const { boshi, tugashi } = davrOraligi();
 
-// ---------- JORIY OY STATISTIKA ----------
+  try {
+    // Sotuvlar
+    let sotuvSo_rov = sb.from("sotuvlar")
+      .select("sotuv_narx, tolov_turi, sana, tavarlar(kod, model, marka, tan_narx)");
+    if (boshi) sotuvSo_rov = sotuvSo_rov.gte("sana", boshi).lte("sana", tugashi);
 
-async function joriyOyStatistika() {
-  const bosh = bugungiOyBosh().toISOString();
-  const oxir = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0, 23,59,59).toISOString();
+    const { data: sotuvlar } = await sotuvSo_rov;
 
-  // YANGI JADVALDAN TUSHUM OLAMIZ
-  const { data: tolovlar } = await supabaseClient.from('tolov_tarixi_yangi')
-    .select('summa').gte('sana', bosh).lte('sana', oxir);
-  const tushum = (tolovlar || []).reduce((s, t) => s + Number(t.summa), 0);
+    // Xizmatlar
+    let xizmatSo_rov = sb.from("xizmatlar").select("narx, tolov_turi, sana");
+    if (boshi) xizmatSo_rov = xizmatSo_rov.gte("sana", boshi).lte("sana", tugashi);
+    const { data: xizmatlar } = await xizmatSo_rov;
 
-  const { data: xarajatlar } = await supabaseClient.from('xarajat')
-    .select('summa').eq('bekor', false).gte('sana', bosh).lte('sana', oxir);
-  const xarajat = (xarajatlar || []).reduce((s, x) => s + Number(x.summa), 0);
+    // Xarajatlar
+    let xarajatSo_rov = sb.from("xarajatlar").select("narx, sana");
+    if (boshi) xarajatSo_rov = xarajatSo_rov.gte("sana", boshi).lte("sana", tugashi);
+    const { data: xarajatlar } = await xarajatSo_rov;
 
-  document.getElementById('statTushum').textContent = pulFmt(tushum);
-  document.getElementById('statXarajat').textContent = pulFmt(xarajat);
-  document.getElementById('statFoyda').textContent = pulFmt(tushum - xarajat);
-}
+    hisoblaAsosiy(sotuvlar || [], xizmatlar || [], xarajatlar || []);
+    topTavarlar(sotuvlar || []);
+    omborQiymati();
+    grafikChiz();
 
-// ---------- OYLAR KESIMIDA JADVAL ----------
-
-async function oylarKesimida(boshSana, oxirSana) {
-  // YANGI JADVALDAN TUSHUM OLAMIZ
-  const { data: tolovlar } = await supabaseClient.from('tolov_tarixi_yangi')
-    .select('summa, sana').gte('sana', boshSana).lte('sana', oxirSana);
-  const { data: xarajatlar } = await supabaseClient.from('xarajat')
-    .select('summa, sana').eq('bekor', false)
-    .gte('sana', boshSana).lte('sana', oxirSana);
-
-  const map = {};
-  function addOy(sana, tushum, xarajat) {
-    const d = new Date(sana);
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
-    if (!map[key]) map[key] = { sana: d, tushum: 0, xarajat: 0 };
-    map[key].tushum += tushum;
-    map[key].xarajat += xarajat;
+  } catch (e) {
+    console.error(e);
+    toast("Yuklashda xato: " + e.message, "error");
   }
+}
 
-  (tolovlar || []).forEach(t => addOy(t.sana, Number(t.summa), 0));
-  (xarajatlar || []).forEach(x => addOy(x.sana, 0, Number(x.summa)));
+// ================= ASOSIY KO'RSATKICHLAR =================
+function hisoblaAsosiy(sotuvlar, xizmatlar, xarajatlar) {
+  const tolov = { naqd: 0, karta: 0, plastik: 0, nasiya: 0 };
+  let tushum = 0;
+  let tanNarx = 0;
 
-  const rows = Object.values(map).sort((a, b) => b.sana - a.sana);
-  const tbody = document.querySelector('#oylarTable tbody');
+  sotuvlar.forEach(s => {
+    const sum = Number(s.sotuv_narx) || 0;
+    tushum += sum;
+    tanNarx += Number(s.tavarlar?.tan_narx || 0);
+    if (tolov[s.tolov_turi] !== undefined) tolov[s.tolov_turi] += sum;
+  });
 
-  if (rows.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4" class="loading">Ma\'lumot yo\'q</td></tr>';
+  xizmatlar.forEach(x => {
+    const sum = Number(x.narx) || 0;
+    tushum += sum;
+    if (tolov[x.tolov_turi] !== undefined) tolov[x.tolov_turi] += sum;
+  });
+
+  const chiqim = xarajatlar.reduce((a, x) => a + Number(x.narx), 0);
+  const foyda = tushum - tanNarx - chiqim;
+  const soni = sotuvlar.length;
+
+  document.getElementById("r-tushum").textContent = fmtSom(tushum);
+  document.getElementById("r-tan-narx").textContent = fmtSom(tanNarx);
+  document.getElementById("r-chiqim").textContent = fmtSom(chiqim);
+  document.getElementById("r-foyda").textContent = fmtSom(foyda);
+  document.getElementById("r-soni").textContent = soni + " ta";
+
+  document.getElementById("r-naqd").textContent = fmtSom(tolov.naqd);
+  document.getElementById("r-karta").textContent = fmtSom(tolov.karta);
+  document.getElementById("r-plastik").textContent = fmtSom(tolov.plastik);
+  document.getElementById("r-nasiya").textContent = fmtSom(tolov.nasiya);
+
+  document.getElementById("r-xizmat").textContent = fmtSom(
+    xizmatlar.reduce((a, x) => a + Number(x.narx), 0)
+  );
+  document.getElementById("r-xizmat-soni").textContent = xizmatlar.length + " ta";
+
+  document.getElementById("r-xarajat").textContent = fmtSom(chiqim);
+  document.getElementById("r-xarajat-soni").textContent = xarajatlar.length + " ta";
+}
+
+// ================= TOP 10 TAVARLAR =================
+function topTavarlar(sotuvlar) {
+  const guruh = {};
+  sotuvlar.forEach(s => {
+    const t = s.tavarlar || {};
+    const id = t.kod || "—";
+    if (!guruh[id]) {
+      guruh[id] = {
+        kod: t.kod,
+        model: t.model,
+        marka: t.marka,
+        soni: 0,
+        jami: 0,
+      };
+    }
+    guruh[id].soni += 1;
+    guruh[id].jami += Number(s.sotuv_narx) || 0;
+  });
+
+  const sorted = Object.values(guruh)
+    .sort((a, b) => b.soni - a.soni)
+    .slice(0, 10);
+
+  const tbody = document.getElementById("top-tbody");
+  if (!sorted.length) {
+    tbody.innerHTML = `<tr><td colspan="4" class="bosh">Sotuv yo'q</td></tr>`;
     return;
   }
 
-  tbody.innerHTML = rows.map(r => {
-    const foyda = r.tushum - r.xarajat;
-    return `<tr>
-      <td>${oyNomi(r.sana)}</td>
-      <td>${pulFmt(r.tushum)}</td>
-      <td class="red">${pulFmt(r.xarajat)}</td>
-      <td class="${foyda >= 0 ? 'green' : 'red'}">${pulFmt(foyda)}</td>
-    </tr>`;
-  }).join('');
+  tbody.innerHTML = sorted.map((t, i) => `
+    <tr>
+      <td class="kod">${i + 1}. ${t.kod || "—"}</td>
+      <td>${(t.model || "") + (t.marka ? " / " + t.marka : "") || "—"}</td>
+      <td class="markaz">${t.soni}</td>
+      <td class="ong">${fmtSom(t.jami)}</td>
+    </tr>
+  `).join("");
 }
 
-// ---------- XARAJATLAR RO'YXATI (OYLAR BO'YICHA) ----------
+// ================= OMBOR QIYMATI =================
+async function omborQiymati() {
+  const { data } = await sb.from("tavarlar")
+    .select("soni, tan_narx, arxiv, turlar(nomi)")
+    .gt("soni", 0);
 
-async function xarajatlarRoyxat(boshSana, oxirSana) {
-  const { data } = await supabaseClient.from('xarajat')
-    .select('*').eq('bekor', false)
-    .gte('sana', boshSana).lte('sana', oxirSana)
-    .order('sana', { ascending: false });
-
-  const container = document.getElementById('xarajatRoyxat');
-  if (!data || data.length === 0) {
-    container.innerHTML = '<p class="loading">Xarajat yo\'q</p>';
+  const tbody = document.getElementById("ombor-tbody");
+  if (!data || !data.length) {
+    tbody.innerHTML = `<tr><td colspan="3" class="bosh">Ombor bo'sh</td></tr>`;
+    document.getElementById("ombor-soni").textContent = "0";
+    document.getElementById("ombor-tannarx").textContent = "0";
     return;
   }
 
   const guruh = {};
-  data.forEach(x => {
-    const d = new Date(x.sana);
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
-    if (!guruh[key]) guruh[key] = { sana: d, items: [], jami: 0 };
-    guruh[key].items.push(x);
-    guruh[key].jami += Number(x.summa);
-  });
-
-  const keys = Object.keys(guruh).sort((a,b) => {
-    return new Date(guruh[b].sana) - new Date(guruh[a].sana);
-  });
-
-  container.innerHTML = keys.map(k => {
-    const g = guruh[k];
-    const items = g.items.map(x => `
-      <div class="x-row">
-        <span>${x.kategoriya}${x.izoh ? ` — <span class="x-izoh">${x.izoh}</span>` : ''}</span>
-        <span>${pulFmt(x.summa)}</span>
-      </div>
-    `).join('');
-    return `<div class="oy-group">
-      <h3>${oyNomi(g.sana)}</h3>
-      ${items}
-      <div class="oy-jami">Jami: ${pulFmt(g.jami)}</div>
-    </div>`;
-  }).join('');
-}
-
-// ---------- .XLS HISOBOT YUKLASH ----------
-
-document.getElementById('btnXlsHisobot').addEventListener('click', async () => {
-  let bosh = document.getElementById('davrBosh').value;
-  let oxir = document.getElementById('davrOxir').value;
-
-  if (!bosh || !oxir) {
-    const b = bugungiOyBosh();
-    bosh = b.toISOString().slice(0,10);
-    oxir = new Date(b.getFullYear(), b.getMonth()+1, 0).toISOString().slice(0,10);
-  }
-
-  const boshISO = new Date(bosh).toISOString();
-  const oxirISO = new Date(oxir + 'T23:59:59').toISOString();
-
-  // YANGI JADVALDAN OLAMIZ
-  const { data: tolovlar } = await supabaseClient.from('tolov_tarixi_yangi')
-    .select('summa, sana').gte('sana', boshISO).lte('sana', oxirISO);
-  const { data: xarajatlar } = await supabaseClient.from('xarajat')
-    .select('*').eq('bekor', false)
-    .gte('sana', boshISO).lte('sana', oxirISO);
-
-  // Sheet 1: Oylar kesimida
-  const map = {};
-  function addOy(sana, tushum, xarajat) {
-    const d = new Date(sana);
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
-    if (!map[key]) map[key] = { nom: oyNomi(d), tushum: 0, xarajat: 0 };
-    map[key].tushum += tushum;
-    map[key].xarajat += xarajat;
-  }
-  (tolovlar || []).forEach(t => addOy(t.sana, Number(t.summa), 0));
-  (xarajatlar || []).forEach(x => addOy(x.sana, 0, Number(x.summa)));
-
-  const sheet1 = [["Oy","Tushum","Xarajat","Sof foyda"]];
-  Object.values(map).forEach(r => {
-    sheet1.push([r.nom, r.tushum, r.xarajat, r.tushum - r.xarajat]);
-  });
-
-  // Sheet 2: Xarajatlar ro'yxati
-  const sheet2 = [["Sana","Kategoriya","Summa","Izoh"]];
-  (xarajatlar || []).forEach(x => {
-    const d = new Date(x.sana);
-    const sana = `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;
-    sheet2.push([sana, x.kategoriya, Number(x.summa), x.izoh || ""]);
-  });
-
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheet1), "Oylar kesimida");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheet2), "Xarajatlar");
-
-  XLSX.writeFile(wb, `hisobot_${bosh}_${oxir}.xlsx`);
-});
-
-// ---------- IJARACHI TO'LOV TARIXI .XLS ----------
-
-async function ijarachilarYukla() {
-  const { data } = await supabaseClient.from('ijarachi').select('id, ismi').order('ismi');
-  barchaIjarachi = data || [];
-
-  const select = document.getElementById('ijarachiSelect');
-  select.innerHTML = '<option value="">— Tanlang —</option>' +
-    barchaIjarachi.map(i => `<option value="${i.id}">${i.ismi}</option>`).join('');
-}
-
-document.getElementById('btnXlsTolov').addEventListener('click', async () => {
-  const id = document.getElementById('ijarachiSelect').value;
-  if (!id) { alert("Ijarachini tanlang!"); return; }
-
-  const ij = barchaIjarachi.find(i => i.id === id);
-  
-  // YANGI JADVALDAN TO'LOV TARIXINI OLAMIZ
-  const { data } = await supabaseClient.from('tolov_tarixi_yangi')
-    .select('*').eq('ijarachi_id', id).order('sana', { ascending: false });
-
-  if (!data || data.length === 0) { alert("Bu ijarachida to'lov yo'q!"); return; }
-
-  const rows = [["Sana","Summa","Izoh"]];
   data.forEach(t => {
-    const d = new Date(t.sana);
-    const sana = `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-    rows.push([sana, Number(t.summa), t.izoh || ""]);
+    if (t.arxiv) return;
+    const nom = t.turlar?.nomi || "Boshqa";
+    if (!guruh[nom]) guruh[nom] = { soni: 0, tannarx: 0 };
+    guruh[nom].soni += Number(t.soni || 0);
+    guruh[nom].tannarx += Number(t.tan_narx || 0) * Number(t.soni || 0);
+  });
+
+  let jamiSoni = 0, jamiTannarx = 0;
+  tbody.innerHTML = Object.entries(guruh).map(([nom, g]) => {
+    jamiSoni += g.soni;
+    jamiTannarx += g.tannarx;
+    return `<tr>
+      <td>${nom}</td>
+      <td class="markaz">${g.soni}</td>
+      <td class="ong">${fmtSom(g.tannarx)}</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("ombor-soni").textContent = jamiSoni;
+  document.getElementById("ombor-tannarx").textContent = fmtSom(jamiTannarx);
+}
+
+// ================= GRAFIK (7 KUN) =================
+async function grafikChiz() {
+  const boshi = new Date();
+  boshi.setDate(boshi.getDate() - 6);
+  boshi.setHours(0, 0, 0, 0);
+
+  const { data: sotuvlar } = await sb.from("sotuvlar")
+    .select("sotuv_narx, sana, tavarlar(tan_narx)")
+    .gte("sana", boshi.toISOString());
+
+  const { data: xarajatlar } = await sb.from("xarajatlar")
+    .select("narx, sana")
+    .gte("sana", boshi.toISOString());
+
+  // Kunlik guruh
+  const kunlar = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    d.setHours(0, 0, 0, 0);
+    kunlar.push({
+      sana: d,
+      label: d.toLocaleDateString("uz-UZ", { day: "2-digit", month: "2-digit" }),
+      foyda: 0,
+    });
+  }
+
+  sotuvlar?.forEach(s => {
+    const sana = new Date(s.sana);
+    sana.setHours(0, 0, 0, 0);
+    const idx = kunlar.findIndex(k => k.sana.getTime() === sana.getTime());
+    if (idx !== -1) {
+      kunlar[idx].foyda += Number(s.sotuv_narx) - Number(s.tavarlar?.tan_narx || 0);
+    }
+  });
+
+  xarajatlar?.forEach(x => {
+    const sana = new Date(x.sana);
+    sana.setHours(0, 0, 0, 0);
+    const idx = kunlar.findIndex(k => k.sana.getTime() === sana.getTime());
+    if (idx !== -1) {
+      kunlar[idx].foyda -= Number(x.narx);
+    }
+  });
+
+  const ctx = document.getElementById("foyda-grafik").getContext("2d");
+  if (grafik) grafik.destroy();
+
+  const tema = document.documentElement.getAttribute("data-tema");
+  const matnRang = tema === "tungi" ? "#e5e7eb" : "#1a2230";
+  const xiraRang = tema === "tungi" ? "#6b7280" : "#9ca3af";
+
+  grafik = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: kunlar.map(k => k.label),
+      datasets: [{
+        label: "Foyda",
+        data: kunlar.map(k => k.foyda),
+        borderColor: "#00e5ff",
+        backgroundColor: "rgba(0, 229, 255, 0.15)",
+        borderWidth: 2,
+        fill: true,
+        tension: 0.3,
+        pointBackgroundColor: "#00e5ff",
+        pointBorderColor: "#0a0e14",
+        pointBorderWidth: 2,
+        pointRadius: 5,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+      },
+      scales: {
+        x: {
+          ticks: { color: xiraRang },
+          grid: { color: "rgba(107, 114, 128, 0.1)" },
+        },
+        y: {
+          ticks: {
+            color: xiraRang,
+            callback: (v) => fmtSom(v),
+          },
+          grid: { color: "rgba(107, 114, 128, 0.1)" },
+        },
+      },
+    },
+  });
+}
+
+// ================= MODAL OCHISH =================
+document.getElementById("tugagan-btn").addEventListener("click", async () => {
+  document.getElementById("tugagan-modal").classList.remove("gizli");
+  await tugaganYukla();
+});
+
+document.getElementById("sotuv-tarix-btn").addEventListener("click", () => {
+  document.getElementById("sotuv-modal").classList.remove("gizli");
+});
+
+document.getElementById("arxiv-btn").addEventListener("click", async () => {
+  document.getElementById("arxiv-modal").classList.remove("gizli");
+  await arxivYukla();
+});
+
+// Modal yopish
+document.querySelectorAll(".modal-yop").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.getElementById(btn.dataset.modal).classList.add("gizli");
+  });
+});
+
+// ================= TUGAGAN TAVARLAR =================
+async function tugaganYukla() {
+  const { data } = await sb.from("tavarlar")
+    .select("*, turlar(nomi)")
+    .eq("soni", 0)
+    .eq("arxiv", false)
+    .order("kod");
+
+  tugaganTavarlar = data || [];
+  const tbody = document.getElementById("tugagan-tbody");
+
+  if (!tugaganTavarlar.length) {
+    tbody.innerHTML = `<tr><td colspan="3" class="bosh">Tugagan tavar yo'q</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = tugaganTavarlar.map(t => `
+    <tr>
+      <td class="kod">${t.kod}</td>
+      <td>${(t.model || "") + (t.marka ? " / " + t.marka : "") || "—"}</td>
+      <td class="ong">${fmtSom(t.tan_narx)}</td>
+    </tr>
+  `).join("");
+}
+
+// ================= ARXIVLANGAN TAVARLAR =================
+async function arxivYukla() {
+  const { data } = await sb.from("tavarlar")
+    .select("*, turlar(nomi)")
+    .eq("arxiv", true)
+    .order("kod");
+
+  arxivTavarlar = data || [];
+  const tbody = document.getElementById("arxiv-tbody");
+
+  if (!arxivTavarlar.length) {
+    tbody.innerHTML = `<tr><td colspan="3" class="bosh">Arxivlangan tavar yo'q</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = arxivTavarlar.map(t => `
+    <tr>
+      <td class="kod">${t.kod}</td>
+      <td>${(t.model || "") + (t.marka ? " / " + t.marka : "") || "—"}</td>
+      <td class="ong">${fmtSom(t.tan_narx)}</td>
+    </tr>
+  `).join("");
+}
+
+// ================= SOTUV TARIXI =================
+document.getElementById("s-bugun").addEventListener("click", () => {
+  const bugun = new Date().toISOString().slice(0, 10);
+  document.getElementById("s-bos").value = bugun;
+  document.getElementById("s-tug").value = bugun;
+  sotuvTarixYukla();
+});
+
+document.getElementById("s-hafta").addEventListener("click", () => {
+  const bos = new Date();
+  bos.setDate(bos.getDate() - 6);
+  document.getElementById("s-bos").value = bos.toISOString().slice(0, 10);
+  document.getElementById("s-tug").value = new Date().toISOString().slice(0, 10);
+  sotuvTarixYukla();
+});
+
+document.getElementById("s-oy").addEventListener("click", () => {
+  const bos = new Date();
+  bos.setDate(bos.getDate() - 29);
+  document.getElementById("s-bos").value = bos.toISOString().slice(0, 10);
+  document.getElementById("s-tug").value = new Date().toISOString().slice(0, 10);
+  sotuvTarixYukla();
+});
+
+document.getElementById("s-bos").addEventListener("change", sotuvTarixYukla);
+document.getElementById("s-tug").addEventListener("change", sotuvTarixYukla);
+
+async function sotuvTarixYukla() {
+  const bos = document.getElementById("s-bos").value;
+  const tug = document.getElementById("s-tug").value;
+
+  if (!bos || !tug) return;
+
+  const bosIso = new Date(bos + "T00:00:00").toISOString();
+  const tugIso = new Date(tug + "T23:59:59").toISOString();
+
+  const { data } = await sb.from("sotuvlar")
+    .select("*, tavarlar(kod, model, marka), mijozlar(ismi)")
+    .gte("sana", bosIso)
+    .lte("sana", tugIso)
+    .order("sana", { ascending: false });
+
+  const tbody = document.getElementById("sotuv-tarix-tbody");
+  if (!data || !data.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="bosh">Sotuv yo'q</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map(s => {
+    const t = s.tavarlar || {};
+    return `<tr>
+      <td style="font-size:11px">${fmtSana(s.sana)}</td>
+      <td class="kod">${t.kod || "—"}</td>
+      <td>${(t.model || "") + (t.marka ? " / " + t.marka : "") || "—"}</td>
+      <td class="ong">${fmtSom(s.sotuv_narx)}</td>
+      <td style="font-size:11px">${s.tolov_turi}</td>
+    </tr>`;
+  }).join("");
+}
+
+// ================= EXCEL: TUGAGAN =================
+document.getElementById("tugagan-excel").addEventListener("click", () => {
+  if (!tugaganTavarlar.length) return toast("Tugagan tavar yo'q", "error");
+
+  const qatorlar = tugaganTavarlar.map(t => ({
+    "Kodi": t.kod,
+    "Model": t.model || "",
+    "Marka": t.marka || "",
+    "Tan narx": Number(t.tan_narx) || 0,
+  }));
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(qatorlar);
+  ws["!cols"] = [{ wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 12 }];
+  XLSX.utils.book_append_sheet(wb, ws, "Tugagan");
+  XLSX.writeFile(wb, `tugagan_tavarlar_${new Date().toISOString().slice(0, 10)}.xls`);
+  toast("Excel yuklandi", "ok");
+});
+
+// ================= EXCEL: ARXIV =================
+document.getElementById("arxiv-excel").addEventListener("click", () => {
+  if (!arxivTavarlar.length) return toast("Arxivlangan tavar yo'q", "error");
+
+  const qatorlar = arxivTavarlar.map(t => ({
+    "Kodi": t.kod,
+    "Model": t.model || "",
+    "Marka": t.marka || "",
+    "Tan narx": Number(t.tan_narx) || 0,
+  }));
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(qatorlar);
+  ws["!cols"] = [{ wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 12 }];
+  XLSX.utils.book_append_sheet(wb, ws, "Arxiv");
+  XLSX.writeFile(wb, `arxiv_tavarlar_${new Date().toISOString().slice(0, 10)}.xls`);
+  toast("Excel yuklandi", "ok");
+});
+
+// ================= EXCEL: SOTUV TARIXI =================
+document.getElementById("sotuv-excel").addEventListener("click", async () => {
+  const bos = document.getElementById("s-bos").value;
+  const tug = document.getElementById("s-tug").value;
+
+  if (!bos || !tug) return toast("Sana tanlang", "error");
+
+  const bosIso = new Date(bos + "T00:00:00").toISOString();
+  const tugIso = new Date(tug + "T23:59:59").toISOString();
+
+  const { data } = await sb.from("sotuvlar")
+    .select("*, tavarlar(kod, model, marka, tan_narx), mijozlar(ismi)")
+    .gte("sana", bosIso)
+    .lte("sana", tugIso)
+    .order("sana", { ascending: false });
+
+  if (!data || !data.length) return toast("Sotuv yo'q", "error");
+
+  const qatorlar = data.map(s => {
+    const t = s.tavarlar || {};
+    return {
+      "Sana": fmtSana(s.sana),
+      "Kodi": t.kod || "",
+      "Model": t.model || "",
+      "Marka": t.marka || "",
+      "Tan narx": Number(t.tan_narx) || 0,
+      "Sotuv narxi": Number(s.sotuv_narx) || 0,
+      "To'lov turi": s.tolov_turi,
+      "Mijoz": s.mijozlar?.ismi || "",
+    };
+  });
+
+  const jamiTanNarx = qatorlar.reduce((a, q) => a + q["Tan narx"], 0);
+  const jamiSotuv = qatorlar.reduce((a, q) => a + q["Sotuv narxi"], 0);
+
+  qatorlar.push({});
+  qatorlar.push({
+    "Sana": "JAMI",
+    "Kodi": `${qatorlar.length - 1} ta`,
+    "Tan narx": jamiTanNarx,
+    "Sotuv narxi": jamiSotuv,
   });
 
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "To'lovlar");
-  XLSX.writeFile(wb, `tolov_${ij.ismi.replace(/\s+/g,'_')}.xlsx`);
+  const ws = XLSX.utils.json_to_sheet(qatorlar);
+  ws["!cols"] = [
+    { wch: 18 }, { wch: 14 }, { wch: 18 }, { wch: 12 },
+    { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 18 },
+  ];
+  XLSX.utils.book_append_sheet(wb, ws, "Sotuvlar");
+  XLSX.writeFile(wb, `sotuvlar_${bos}_${tug}.xls`);
+  toast("Excel yuklandi", "ok");
 });
 
-// ---------- PASTKI NAVIGATSIYA ----------
-
-document.querySelectorAll('.nav-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const page = btn.dataset.page;
-    window.location.href = `${page}.html?id=${kvId || ''}`;
-  });
-});
-
-// ---------- ISHGA TUSHIRISH ----------
-
-async function init() {
-  const b = bugungiOyBosh();
-  const oxir = new Date(b.getFullYear(), b.getMonth()+1, 0);
-  document.getElementById('davrBosh').value = b.toISOString().slice(0,10);
-  document.getElementById('davrOxir').value = oxir.toISOString().slice(0,10);
-
-  await joriyOyStatistika();
-  await oylarKesimida(b.toISOString(), oxir.toISOString());
-  await xarajatlarRoyxat(b.toISOString(), oxir.toISOString());
-  await ijarachilarYukla();
-}
-
-init();
+// ================= ISHGA TUSHIRISH =================
+temaYangila();
+yukla();
