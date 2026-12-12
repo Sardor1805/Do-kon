@@ -34,23 +34,29 @@ async function yukla() {
   setTimeout(() => (btn.style.transform = ""), 400);
 
   try {
+    // Barcha sotuvlar (kassa holati)
     const { data: barchaSotuvlar } = await sb.from("sotuvlar")
       .select("sotuv_narx, tolov_turi");
 
+    // Barcha xizmatlar
     const { data: barchaXizmatlar } = await sb.from("xizmatlar")
       .select("narx, tolov_turi");
 
+    // Barcha xarajatlar
     const { data: barchaXarajatlar } = await sb.from("xarajatlar")
       .select("narx, tolov_turi");
 
+    // Nasiya sotuvlar va to'lovlar (qarz uchun)
     const { data: nasiyaSotuvlar } = await sb.from("sotuvlar")
       .select("sotuv_narx").eq("tolov_turi", "nasiya");
     const { data: tolovlar } = await sb.from("tolovlar").select("summa");
 
+    // Bugungi sotuvlar (kunlik + jadval)
     const { data: bugungiSotuvlar } = await sb.from("sotuvlar")
       .select("*, tavarlar(kod, model, marka, tan_narx), mijozlar(ismi)")
       .gte("sana", boshi);
 
+    // Bugungi xizmatlar va xarajatlar
     const { data: bugungiXizmatlar } = await sb.from("xizmatlar")
       .select("narx").gte("sana", boshi);
     const { data: bugungiXarajatlar } = await sb.from("xarajatlar")
@@ -123,13 +129,10 @@ function hisoblaKunlik(sotuvlar, xizmatlar, xarajatlar) {
   );
   const chiqim = xarajatlar.reduce((a, x) => a + Number(x.narx), 0);
   const foyda = tushum - tavarQiymati - chiqim;
-  const soni = sotuvlar.length;
 
   document.getElementById("kun-tushum").textContent = fmtSom(tushum);
-  document.getElementById("kun-tavar").textContent  = fmtSom(tavarQiymati);
   document.getElementById("kun-chiqim").textContent = fmtSom(chiqim);
   document.getElementById("kun-foyda").textContent  = fmtSom(foyda);
-  document.getElementById("kun-soni").textContent   = soni + " ta";
 }
 
 // ================= JADVAL =================
@@ -155,91 +158,6 @@ function jadvalChiz(sotuvlar) {
       </tr>`;
   }).join("");
 }
-
-// ================= EXCEL EKSPORT =================
-// ================= EXCEL EKSPORT =================
-async function excelYukla(sanaBoshi, sanaTugashi, faylNomi) {
-  try {
-    let so_rov = sb.from("sotuvlar")
-      .select("sana, tavarlar(kod, model, marka, tan_narx)")
-      .order("sana", { ascending: true });
-
-    if (sanaBoshi) so_rov = so_rov.gte("sana", sanaBoshi);
-    if (sanaTugashi) so_rov = so_rov.lte("sana", sanaTugashi);
-
-    const { data, error } = await so_rov;
-    if (error) throw error;
-
-    if (!data || !data.length) {
-      toast("Bu davrda sotuv yo'q", "error");
-      return;
-    }
-
-    const qatorlar = data.map(s => {
-      const t = s.tavarlar || {};
-      return {
-        "Tavar kodi": t.kod || "",
-        "Model": t.model || "",
-        "Marka": t.marka || "",
-        "Tan narx": Number(t.tan_narx) || 0,
-        "Soni": 1,
-        "Sotilgan sana": fmtSana(s.sana),
-      };
-    });
-
-    // JAMI qatori (faqat tan narx bo'yicha)
-    const jamiTanNarx = qatorlar.reduce((a, q) => a + q["Tan narx"], 0);
-    const jamiSoni = qatorlar.length;
-
-    qatorlar.push({});
-    qatorlar.push({
-      "Tavar kodi": "JAMI",
-      "Soni": jamiSoni,
-      "Tan narx": jamiTanNarx,
-    });
-
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(qatorlar);
-
-    // Ustun kengliklari (6 ta ustun)
-    ws["!cols"] = [
-      { wch: 14 },  // Tavar kodi
-      { wch: 18 },  // Model
-      { wch: 12 },  // Marka
-      { wch: 12 },  // Tan narx
-      { wch: 6 },   // Soni
-      { wch: 18 },  // Sotilgan sana
-    ];
-
-    XLSX.utils.book_append_sheet(wb, ws, "Sotuvlar");
-    XLSX.writeFile(wb, faylNomi);
-
-    toast(`${jamiSoni} ta sotuv yuklandi`, "ok");
-  } catch (e) {
-    toast("Xato: " + e.message, "error");
-  }
-}
-// Bugungi sotuvlar
-document.getElementById("excel-bugun").addEventListener("click", () => {
-  const boshi = bugunBoshi();
-  const tugashi = new Date().toISOString();
-  const sana = new Date().toISOString().slice(0, 10);
-  excelYukla(boshi, tugashi, `sotuvlar_${sana}.xls`);
-});
-
-// Sana oralig'i
-document.getElementById("excel-oralik").addEventListener("click", () => {
-  const bos = document.getElementById("excel-bos").value;
-  const tug = document.getElementById("excel-tug").value;
-
-  if (!bos || !tug) return toast("Ikkala sanani tanlang", "error");
-  if (bos > tug) return toast("Boshlanish sanasi tugashdan katta", "error");
-
-  const bosIso = new Date(bos + "T00:00:00").toISOString();
-  const tugIso = new Date(tug + "T23:59:59").toISOString();
-
-  excelYukla(bosIso, tugIso, `sotuvlar_${bos}_${tug}.xls`);
-});
 
 // ================= ISHGA TUSHIRISH =================
 temaYangila();
