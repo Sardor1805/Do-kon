@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="uz" data-tema="tungi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Ombor</title>
+<title>Ombor — Do'kon</title>
 <link rel="stylesheet" href="ombor.css">
 </head>
 <body>
@@ -19,6 +19,7 @@
     <h1>OMBOR</h1>
   </div>
   <div class="yuqori-ong">
+    <button id="tema-tugma" class="icon-btn" title="Tema">🌙</button>
     <span id="soat" class="soat">--:--</span>
   </div>
 </header>
@@ -60,33 +61,48 @@
   <!-- ============ TAB 1: TAHRIRLASH / QO'SHISH ============ -->
   <section class="tab-panel aktiv" id="panel-tahrir">
     <div class="forma">
-      <label class="label">Tavar kodi</label>
+      <label class="label">Tavar qidirish <span class="majburiy">*</span></label>
       <input type="text" id="t-kod" class="input kod-input"
-             placeholder="C5212 — kiriting yoki skanerlang" autocomplete="off">
-
+             placeholder="Kod, model yoki marka..." autocomplete="off">
+      <div id="t-qidiruv-natijalar" class="qidiruv-natijalar gizli"></div>
       <div id="t-holat" class="holat gizli"></div>
 
-      <label class="label">Tavar turi</label>
+      <label class="label">Tavar turi <span class="majburiy">*</span></label>
       <select id="t-tur" class="input">
         <option value="">— Tur tanlang —</option>
       </select>
 
-      <label class="label">Telefon modeli</label>
+      <label class="label">Telefon modeli <span class="majburiy">*</span></label>
       <input type="text" id="t-model" class="input" placeholder="A52, Note 12...">
 
-      <label class="label">Telefon markasi</label>
+      <label class="label">Telefon markasi <span class="majburiy">*</span></label>
       <input type="text" id="t-marka" class="input" placeholder="Samsung, Xiaomi...">
 
       <div class="ikki-ustun">
         <div>
-          <label class="label">Tan narx</label>
+          <label class="label">Tan narx <span class="majburiy">*</span></label>
           <input type="number" id="t-tan-narx" class="input" placeholder="0" inputmode="numeric">
         </div>
         <div>
-          <label class="label">Soni</label>
+          <label class="label">Soni <span class="majburiy">*</span></label>
           <input type="number" id="t-soni" class="input" placeholder="0" inputmode="numeric">
         </div>
       </div>
+
+      <label class="label">Rangi</label>
+      <input type="text" id="t-rang" class="input" list="ranglar-list"
+             placeholder="oq, qora, ko'k...">
+      <datalist id="ranglar-list"></datalist>
+
+      <label class="label">Holati</label>
+      <select id="t-holati" class="input">
+        <option value="yangi">Yangi</option>
+        <option value="ishlatilgan">Ishlatilgan</option>
+      </select>
+
+      <label class="label">Qo'shimcha ma'lumotlar</label>
+      <textarea id="t-qoshimcha" class="input textarea" rows="2"
+                placeholder="Qo'shimcha ma'lumot..."></textarea>
 
       <button id="t-saqlash" class="asosiy-btn">QO'SHISH</button>
       <button id="t-tozalash" class="ikkilamchi-btn gizli">Tozalash</button>
@@ -118,7 +134,9 @@
     <div class="forma chiqim-forma">
       <h3 class="forma-sarlavha qizil-matn">📤 CHIQIM</h3>
       <label class="label">Tavar kodi</label>
-      <input type="text" id="chiqim-kod" class="input kod-input" placeholder="C5212">
+      <input type="text" id="chiqim-kod" class="input kod-input"
+             placeholder="Kod, model yoki marka..." autocomplete="off">
+      <div id="chiqim-qidiruv-natijalar" class="qidiruv-natijalar gizli"></div>
       <div class="ikki-ustun">
         <div>
           <label class="label">Soni</label>
