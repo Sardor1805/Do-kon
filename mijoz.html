@@ -1,18 +1,15 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="uz" data-tema="tungi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e14">
 <link rel="manifest" href="manifest.json">
-<title>Mijoz & Ustama</title>
-<link rel="stylesheet" href="mijoz.css">
-
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-
-
+<title>Mijoz — Do'kon</title>
+<link rel="stylesheet" href="mijoz.css">
 </head>
 <body>
 
@@ -22,6 +19,7 @@
     <h1>MIJOZ</h1>
   </div>
   <div class="yuqori-ong">
+    <button id="tema-tugma" class="icon-btn" title="Tema">🌙</button>
     <span id="soat" class="soat">--:--</span>
   </div>
 </header>
@@ -44,6 +42,8 @@
       <input type="text" id="m-ismi" class="input" placeholder="Ism familiya">
       <label class="label">Telefon</label>
       <input type="tel" id="m-telefon" class="input" placeholder="+998 90 123 45 67">
+      <label class="label">Telegram (ixtiyoriy)</label>
+      <input type="text" id="m-telegram" class="input" placeholder="@username">
       <button id="m-qoshish" class="asosiy-btn">QO'SHISH</button>
     </div>
 
@@ -51,37 +51,11 @@
     <h2 class="bolim-sarlavha">MIJOZLAR RO'YXATI</h2>
     <div id="mijozlar-royxat" class="mijozlar-royxat"></div>
 
-    <!-- Mijoz kartasi (modal) -->
-<div id="karta-modal" class="modal gizli">
-  <div class="modal-ich">
-    <div class="modal-yuqori">
-      <span id="karta-ismi">Mijoz</span>
-      <button id="karta-yop" class="icon-btn">✕</button>
-    </div>
-    <div class="karta-ich">
-      <div class="karta-qarz">
-        <span class="karta-qarz-nom">UMUMIY QARZ</span>
-        <span class="karta-qarz-sum" id="karta-qarz">0</span>
-      </div>
-      <div class="karta-tel" id="karta-tel"></div>
-
-      <h4 class="karta-sarlavha">TO'LANMAGAN HARIDLAR</h4>
-      <div id="karta-haridlar"></div>
-
-      <h4 class="karta-sarlavha">TO'LOVLAR TARIXI</h4>
-      <div id="karta-tolovlar"></div>
-
-      <button id="excel-btn" class="asosiy-btn excel-btn">📥 Excel (.xls) yuklab olish</button>
-    </div>
-  </div>
-</div>
-
   </section>
 
   <!-- ============ TAB 2: USTAMA ============ -->
   <section class="tab-panel" id="panel-ustama">
 
-    <!-- Ustama qo'shish -->
     <div class="forma">
       <h3 class="forma-sarlavha">USTAMA QO'SHISH</h3>
       <label class="label">Tavar turi</label>
@@ -101,11 +75,9 @@
       <button id="u-saqlash" class="asosiy-btn">SAQLASH</button>
     </div>
 
-    <!-- Mavjud ustamalar -->
     <h2 class="bolim-sarlavha">MAVJUD USTAMALAR</h2>
     <div id="ustamalar-royxat" class="amallar"></div>
 
-    <!-- Turlar boshqaruvi -->
     <h2 class="bolim-sarlavha">TURLARNI BOSHQARISH</h2>
     <div class="forma">
       <label class="label">Yangi tur nomi</label>
@@ -119,6 +91,51 @@
   </section>
 
 </main>
+
+<!-- MIJOZ KARTASI MODAL -->
+<div id="karta-modal" class="modal gizli">
+  <div class="modal-ich">
+    <div class="modal-yuqori">
+      <span id="karta-ismi">Mijoz</span>
+      <button id="karta-yop" class="icon-btn">✕</button>
+    </div>
+    <div class="karta-ich">
+      <div class="karta-qarz">
+        <span class="karta-qarz-nom">UMUMIY QARZ</span>
+        <span class="karta-qarz-sum" id="karta-qarz">0</span>
+      </div>
+      <div class="karta-tel" id="karta-tel"></div>
+      <div class="karta-tg" id="karta-tg"></div>
+
+      <h4 class="karta-sarlavha">TO'LANMAGAN HARIDLAR</h4>
+      <div id="karta-haridlar"></div>
+
+      <h4 class="karta-sarlavha">OXIRGI 10 TO'LOV</h4>
+      <div id="karta-tolovlar"></div>
+
+      <button id="excel-btn" class="asosiy-btn excel-btn">📥 Excel (.xls) yuklab olish</button>
+    </div>
+  </div>
+</div>
+
+<!-- MIJOZNI TAHRIRLASH MODAL -->
+<div id="tahrir-modal" class="modal gizli">
+  <div class="modal-ich">
+    <div class="modal-yuqori">
+      <span>Mijozni tahrirlash</span>
+      <button id="tahrir-yop" class="icon-btn">✕</button>
+    </div>
+    <div class="karta-ich">
+      <label class="label">Ismi</label>
+      <input type="text" id="t-ismi" class="input" placeholder="Ism familiya">
+      <label class="label">Telefon</label>
+      <input type="tel" id="t-telefon" class="input" placeholder="+998 90 123 45 67">
+      <label class="label">Telegram (ixtiyoriy)</label>
+      <input type="text" id="t-telegram" class="input" placeholder="@username">
+      <button id="t-saqlash" class="asosiy-btn">SAQLASH</button>
+    </div>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
