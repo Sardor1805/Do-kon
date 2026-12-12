@@ -1,18 +1,15 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="uz" data-tema="tungi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e14">
 <link rel="manifest" href="manifest.json">
-<title>Qidiruv</title>
-<link rel="stylesheet" href="qidiruv.css">
-
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-
-
+<title>Qidiruv — Do'kon</title>
+<link rel="stylesheet" href="qidiruv.css">
 </head>
 <body>
 
@@ -22,39 +19,54 @@
     <h1>QIDIRUV</h1>
   </div>
   <div class="yuqori-ong">
+    <button id="tema-tugma" class="icon-btn" title="Tema">🌙</button>
     <span id="soat" class="soat">--:--</span>
   </div>
 </header>
 
 <main class="asosiy">
 
+  <!-- QIDIRUV INPUT -->
+  <section class="bolim">
+    <div class="qidiruv-qator">
+      <input type="text" id="q-input" class="input qidiruv-input"
+             placeholder="Kod, model yoki marka..." autocomplete="off">
+      <button id="q-tozalash" class="icon-btn" title="Tozalash">✕</button>
+    </div>
+    <p class="yordam">So'zlar bo'shliq bilan ajratiladi, ketma-ket toraytiriladi.</p>
+  </section>
+
   <!-- FILTRLAR -->
   <section class="bolim">
     <h2 class="bolim-sarlavha">FILTRLAR</h2>
     <div class="filtr-grid">
       <div>
-        <label class="label">Tavar turi</label>
+        <label class="label">Turi</label>
         <select id="f-tur" class="input">
           <option value="">— Barchasi —</option>
         </select>
       </div>
       <div>
-        <label class="label">Telefon modeli</label>
-        <select id="f-model" class="input">
+        <label class="label">Markasi</label>
+        <select id="f-marka" class="input">
           <option value="">— Barchasi —</option>
         </select>
       </div>
+      <div>
+        <label class="label">Rangi</label>
+        <select id="f-rang" class="input">
+          <option value="">— Barchasi —</option>
+        </select>
+      </div>
+      <div>
+        <label class="label">Holati</label>
+        <select id="f-holati" class="input">
+          <option value="">— Barchasi —</option>
+          <option value="yangi">Yangi</option>
+          <option value="ishlatilgan">Ishlatilgan</option>
+        </select>
+      </div>
     </div>
-  </section>
-
-  <!-- QIDIRUV INPUT -->
-  <section class="bolim">
-    <div class="qidiruv-qator">
-      <input type="text" id="q-input" class="input qidiruv-input"
-             placeholder="Sam a52 wf, C5212..." autocomplete="off">
-      <button id="q-tozalash" class="icon-btn" title="Tozalash">✕</button>
-    </div>
-    <p class="yordam">So'zlar bo'shliq bilan ajratiladi, ketma-ket toraytiriladi.</p>
   </section>
 
   <!-- NATIJA SARLAVHASI -->
@@ -70,14 +82,17 @@
         <thead>
           <tr>
             <th>Kodi</th>
-            <th>Model / Marka</th>
+            <th>Model</th>
+            <th>Marka</th>
+            <th>Rangi</th>
+            <th>Holati</th>
             <th class="markaz">Soni</th>
             <th class="ong">Tan narx</th>
-            <th class="ong">Sotuv</th>
+            <th class="markaz">Amal</th>
           </tr>
         </thead>
         <tbody id="natija-tbody">
-          <tr><td colspan="5" class="bosh">Qidiruvni boshlang...</td></tr>
+          <tr><td colspan="8" class="bosh">Qidiruvni boshlang...</td></tr>
         </tbody>
       </table>
     </div>
