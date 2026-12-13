@@ -26,7 +26,6 @@
 
 <main class="asosiy">
 
-  <!-- TABLAR -->
   <div class="tablar">
     <button class="tab-tugma aktiv" data-tab="mijoz">Mijozlar</button>
     <button class="tab-tugma" data-tab="ustama">Ustama</button>
@@ -35,7 +34,6 @@
   <!-- ============ TAB 1: MIJOZLAR ============ -->
   <section class="tab-panel aktiv" id="panel-mijoz">
 
-    <!-- Yangi mijoz -->
     <div class="forma">
       <h3 class="forma-sarlavha">YANGI MIJOZ</h3>
       <label class="label">Ismi</label>
@@ -47,7 +45,6 @@
       <button id="m-qoshish" class="asosiy-btn">QO'SHISH</button>
     </div>
 
-    <!-- Mijozlar ro'yxati -->
     <h2 class="bolim-sarlavha">MIJOZLAR RO'YXATI</h2>
     <div id="mijozlar-royxat" class="mijozlar-royxat"></div>
 
@@ -133,6 +130,22 @@
       <label class="label">Telegram (ixtiyoriy)</label>
       <input type="text" id="t-telegram" class="input" placeholder="@username">
       <button id="t-saqlash" class="asosiy-btn">SAQLASH</button>
+    </div>
+  </div>
+</div>
+
+<!-- TO'LOV MODAL -->
+<div id="tolov-modal" class="modal gizli">
+  <div class="modal-ich">
+    <div class="modal-yuqori">
+      <span>To'lov qilish</span>
+      <button id="tolov-yop" class="icon-btn">✕</button>
+    </div>
+    <div class="karta-ich">
+      <div class="tolov-info" id="tolov-info"></div>
+      <label class="label">To'lov summasi</label>
+      <input type="number" id="tolov-summa" class="input" placeholder="0" inputmode="numeric">
+      <button id="tolov-tasdiq" class="asosiy-btn">TO'LASH</button>
     </div>
   </div>
 </div>
