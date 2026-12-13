@@ -66,6 +66,7 @@ async function mijozlarniYukla() {
     return;
   }
 
+  // Har bir mijoz uchun qarz
   const { data: sotuvlar } = await sb.from("sotuvlar")
     .select("mijoz_id, sotuv_narx").eq("tolov_turi", "nasiya");
   const { data: tolovlar } = await sb.from("tolovlar").select("mijoz_id, summa");
@@ -99,12 +100,10 @@ async function mijozlarniYukla() {
     </div>`;
   }).join("");
 
-  // Avatar va info bosilganda karta ochish
   el.querySelectorAll(".mijoz-avatar, .mijoz-info").forEach(item => {
     item.addEventListener("click", () => kartaOch(item.dataset.id));
   });
 
-  // Tahrirlash tugmasi
   el.querySelectorAll(".mijoz-tugma.tahrir").forEach(btn => {
     btn.addEventListener("click", async (e) => {
       e.stopPropagation();
@@ -117,6 +116,8 @@ async function mijozlarniYukla() {
 
 // ================= MIJOZ KARTASI =================
 let joriyMijoz = null;
+let joriyHaridlar = [];
+let joriyTolovlar = [];
 
 async function kartaOch(id) {
   const { data: m } = await sb.from("mijozlar").select("*").eq("id", id).single();
@@ -135,55 +136,73 @@ async function kartaOch(id) {
     tgEl.innerHTML = "";
   }
 
-  // Nasiya sotuvlar (to'lanmagan)
+  // Nasiya sotuvlar
   const { data: haridlar } = await sb.from("sotuvlar")
     .select("*, tavarlar(kod, model, marka)")
     .eq("mijoz_id", id)
     .eq("tolov_turi", "nasiya")
     .order("sana", { ascending: false });
 
+  // To'lovlar
   const { data: tolovlar } = await sb.from("tolovlar")
     .select("*").eq("mijoz_id", id).order("sana", { ascending: false });
 
-  const jamiHarid = (haridlar || []).reduce((a, h) => a + Number(h.sotuv_narx), 0);
-  const jamiTolov = (tolovlar || []).reduce((a, t) => a + Number(t.summa), 0);
-  const qarz = Math.max(0, jamiHarid - jamiTolov);
+  joriyHaridlar = haridlar || [];
+  joriyTolovlar = tolovlar || [];
 
-  document.getElementById("karta-qarz").textContent = fmtSom(qarz);
+  // Har bir sotuv uchun to'langan summani hisoblash
+  // (tolovlar.sotuv_id bo'yicha)
+  const tolanganMap = {};
+  joriyTolovlar.forEach(t => {
+    if (t.sotuv_id) {
+      tolanganMap[t.sotuv_id] = (tolanganMap[t.sotuv_id] || 0) + Number(t.summa);
+    }
+  });
+
+  // Faqat to'lanmagan haridlar
+  const tolanmagan = joriyHaridlar.filter(h => {
+    const tolangan = tolanganMap[h.id] || 0;
+    return tolangan < Number(h.sotuv_narx);
+  });
+
+  // Umumiy qarz = to'lanmagan haridlar summasi
+  const qarz = tolanmagan.reduce((a, h) => {
+    const tolangan = tolanganMap[h.id] || 0;
+    return a + (Number(h.sotuv_narx) - tolangan);
+  }, 0);
+
+  document.getElementById("karta-qarz").textContent = fmtSom(Math.max(0, qarz));
 
   // ---- TO'LANMAGAN HARIDLAR ----
   const elH = document.getElementById("karta-haridlar");
-  if (!haridlar || !haridlar.length) {
+  if (!tolanmagan.length) {
     elH.innerHTML = `<div class="harid-bosh">To'lanmagan harid yo'q</div>`;
   } else {
-    elH.innerHTML = haridlar.map(h => {
+    elH.innerHTML = tolanmagan.map(h => {
       const t = h.tavarlar || {};
+      const tolangan = tolanganMap[h.id] || 0;
+      const qoldiq = Number(h.sotuv_narx) - tolangan;
       return `<div class="harid-item">
         <div class="harid-yuqori">
           <div>
             <div class="harid-nom">${t.kod || "—"} · ${t.model || ""} ${t.marka || ""}</div>
             <div class="harid-sana">${fmtSana(h.sana)}</div>
+            ${tolangan > 0 ? `<div class="harid-qoldiq">To'langan: ${fmtSom(tolangan)} · Qoldiq: ${fmtSom(qoldiq)}</div>` : ""}
           </div>
-          <div class="harid-sum">${fmtSom(h.sotuv_narx)}</div>
+          <div class="harid-sum">${fmtSom(qoldiq)}</div>
         </div>
-        <div class="harid-amallar">
-          <button class="harid-tolash" data-id="${h.id}" data-sum="${h.sotuv_narx}">To'lash</button>
-          <button class="harid-bekor" data-id="${h.id}">✕</button>
-        </div>
+        <button class="harid-tolash" data-id="${h.id}" data-qoldiq="${qoldiq}">To'lash</button>
       </div>`;
     }).join("");
 
     elH.querySelectorAll(".harid-tolash").forEach(b => {
-      b.addEventListener("click", () => tolash(b.dataset.id, Number(b.dataset.sum)));
-    });
-    elH.querySelectorAll(".harid-bekor").forEach(b => {
-      b.addEventListener("click", () => haridBekor(b.dataset.id));
+      b.addEventListener("click", () => tolovOch(b.dataset.id, Number(b.dataset.qoldiq)));
     });
   }
 
   // ---- OXIRGI 10 TO'LOV ----
   const elT = document.getElementById("karta-tolovlar");
-  const oxirgi10 = (tolovlar || []).slice(0, 10);
+  const oxirgi10 = joriyTolovlar.slice(0, 10);
   if (!oxirgi10.length) {
     elT.innerHTML = `<div class="tolov-bosh">To'lov tarixi yo'q</div>`;
   } else {
@@ -211,21 +230,49 @@ document.getElementById("karta-yop").addEventListener("click", () => {
   joriyMijoz = null;
 });
 
-// ================= TO'LASH =================
-async function tolash(sotuvId, summa) {
-  if (!confirm(`${fmtSom(summa)} to'lov qilinsinmi?`)) return;
+// ================= TO'LOV OCHISH =================
+let joriySotuvId = null;
+
+function tolovOch(sotuvId, qoldiq) {
+  joriySotuvId = sotuvId;
+  const h = joriyHaridlar.find(x => String(x.id) === String(sotuvId));
+  if (!h) return;
+
+  const t = h.tavarlar || {};
+  document.getElementById("tolov-info").innerHTML = `
+    <div class="nom">${t.kod || "—"} · ${t.model || ""} ${t.marka || ""}</div>
+    <div class="qator"><span>Sotuv narxi</span><b>${fmtSom(h.sotuv_narx)}</b></div>
+    <div class="qator"><span>Qoldiq</span><b style="color:var(--qizil)">${fmtSom(qoldiq)}</b></div>
+  `;
+
+  document.getElementById("tolov-summa").value = qoldiq;
+  document.getElementById("tolov-modal").classList.remove("gizli");
+}
+
+document.getElementById("tolov-yop").addEventListener("click", () => {
+  document.getElementById("tolov-modal").classList.add("gizli");
+  joriySotuvId = null;
+});
+
+document.getElementById("tolov-tasdiq").addEventListener("click", async () => {
+  const summa = Number(document.getElementById("tolov-summa").value);
+  if (!summa || summa <= 0) return toast("Summani kiriting", "error");
+  if (!joriySotuvId) return;
 
   const { error } = await sb.from("tolovlar").insert({
     mijoz_id: joriyMijoz.id,
+    sotuv_id: joriySotuvId,
     summa: summa,
   });
 
   if (error) return toast("Xato: " + error.message, "error");
 
   toast("To'lov saqlandi", "ok");
+  document.getElementById("tolov-modal").classList.add("gizli");
+  joriySotuvId = null;
   kartaOch(joriyMijoz.id);
   mijozlarniYukla();
-}
+});
 
 // ================= TO'LOVNI BEKOR QILISH =================
 async function tolovBekor(tolovId, summa) {
@@ -235,22 +282,6 @@ async function tolovBekor(tolovId, summa) {
   if (error) return toast("Xato: " + error.message, "error");
 
   toast("To'lov bekor qilindi", "ok");
-  kartaOch(joriyMijoz.id);
-  mijozlarniYukla();
-}
-
-// ================= HARIDNI BEKOR QILISH =================
-async function haridBekor(sotuvId) {
-  if (!confirm("Bu haridni bekor qilishni tasdiqlaysizmi? Tavar omborga qaytariladi.")) return;
-
-  const { data: s } = await sb.from("sotuvlar").select("tavar_id").eq("id", sotuvId).single();
-  if (s) {
-    const { data: t } = await sb.from("tavarlar").select("soni").eq("id", s.tavar_id).single();
-    if (t) await sb.from("tavarlar").update({ soni: t.soni + 1 }).eq("id", s.tavar_id);
-  }
-  await sb.from("sotuvlar").delete().eq("id", sotuvId);
-
-  toast("Harid bekor qilindi", "ok");
   kartaOch(joriyMijoz.id);
   mijozlarniYukla();
 }
@@ -292,15 +323,7 @@ document.getElementById("t-saqlash").addEventListener("click", async () => {
 document.getElementById("excel-btn").addEventListener("click", async () => {
   if (!joriyMijoz) return;
 
-  const { data: haridlar } = await sb.from("sotuvlar")
-    .select("*, tavarlar(kod, model, marka)")
-    .eq("mijoz_id", joriyMijoz.id)
-    .order("sana", { ascending: false });
-
-  const { data: tolovlar } = await sb.from("tolovlar")
-    .select("*").eq("mijoz_id", joriyMijoz.id).order("sana", { ascending: false });
-
-  const haridlarSheet = (haridlar || []).map(h => ({
+  const haridlarSheet = (joriyHaridlar || []).map(h => ({
     "Sana": fmtSana(h.sana),
     "Kod": h.tavarlar?.kod || "",
     "Model": h.tavarlar?.model || "",
@@ -309,7 +332,7 @@ document.getElementById("excel-btn").addEventListener("click", async () => {
     "To'lov turi": h.tolov_turi,
   }));
 
-  const tolovlarSheet = (tolovlar || []).map(t => ({
+  const tolovlarSheet = (joriyTolovlar || []).map(t => ({
     "Sana": fmtSana(t.sana),
     "To'lov summasi": Number(t.summa),
   }));
