@@ -333,8 +333,19 @@ body::before {
   text-align: center;
   color: var(--xira);
   font-size: 13px;
+  margin-bottom: 8px;
+}
+.karta-tg {
+  text-align: center;
+  font-size: 13px;
   margin-bottom: 16px;
 }
+.karta-tg a {
+  color: #0088cc;
+  text-decoration: none;
+  font-weight: 600;
+}
+.karta-tg a:hover { text-decoration: underline; }
 .karta-sarlavha {
   font-size: 11px;
   letter-spacing: 1.5px;
@@ -342,6 +353,8 @@ body::before {
   font-weight: 600;
   margin: 16px 0 10px;
 }
+
+/* ============ HARIDLAR ============ */
 .harid-item {
   background: var(--karta2);
   border: 1px solid var(--chegara);
@@ -357,42 +370,34 @@ body::before {
 }
 .harid-nom { font-size: 14px; font-weight: 600; color: var(--matn); }
 .harid-sana { font-size: 11px; color: var(--xira); margin-top: 2px; }
+.harid-qoldiq {
+  font-size: 11px;
+  color: var(--sariq);
+  margin-top: 2px;
+}
 .harid-sum {
   font-family: var(--mono);
   font-size: 15px;
   font-weight: 700;
   color: var(--qizil);
 }
-.harid-amallar { display: flex; gap: 6px; }
 .harid-tolash {
-  flex: 1;
-  padding: 8px;
+  width: 100%;
+  padding: 10px;
   background: rgba(0, 230, 118, 0.1);
   border: 1px solid rgba(0, 230, 118, 0.3);
   border-radius: 8px;
   color: var(--yashil);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
   transition: 0.2s;
 }
 .harid-tolash:hover { background: rgba(0, 230, 118, 0.2); }
-.harid-bekor {
-  padding: 8px 12px;
-  background: rgba(255, 82, 82, 0.1);
-  border: 1px solid rgba(255, 82, 82, 0.3);
-  border-radius: 8px;
-  color: var(--qizil);
-  font-size: 12px;
-  font-family: inherit;
-  cursor: pointer;
-  transition: 0.2s;
-}
-.harid-bekor:hover { background: rgba(255, 82, 82, 0.2); }
 .harid-bosh { padding: 16px; text-align: center; color: var(--xira); font-size: 13px; }
 
-/* TO'LOVLAR TARIXI */
+/* ============ TO'LOVLAR ============ */
 .tolov-item {
   display: flex;
   align-items: center;
@@ -427,7 +432,7 @@ body::before {
 .tolov-bekor:hover { background: rgba(255, 82, 82, 0.2); }
 .tolov-bosh { padding: 16px; text-align: center; color: var(--xira); font-size: 13px; }
 
-/* USTAMA */
+/* ============ USTAMA ============ */
 .ustama-turi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .u-opt {
   display: flex;
@@ -478,7 +483,7 @@ body::before {
 .amal-ochir:hover { background: rgba(255, 82, 82, 0.2); }
 .amal-bosh { padding: 20px; text-align: center; color: var(--xira); font-size: 13px; }
 
-/* TURLAR */
+/* ============ TURLAR ============ */
 .turlar-royxat {
   display: flex;
   flex-wrap: wrap;
@@ -508,6 +513,20 @@ body::before {
   line-height: 1;
 }
 
+/* ============ TO'LOV MODAL ============ */
+.tolov-info {
+  background: rgba(0, 229, 255, 0.06);
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.tolov-info .nom { color: var(--aksent); font-weight: 600; }
+.tolov-info .qator { display: flex; justify-content: space-between; }
+.tolov-info .qator b { font-family: var(--mono); }
+
 .gizli { display: none !important; }
 
 /* ============ MOBIL ============ */
@@ -518,16 +537,3 @@ body::before {
   .mijoz-tugma { width: 28px; height: 28px; font-size: 12px; }
   .karta-qarz-sum { font-size: 24px; }
 }
-
-/* ============ TELEGRAM (karta) ============ */
-.karta-tg {
-  text-align: center;
-  font-size: 13px;
-  margin-bottom: 16px;
-}
-.karta-tg a {
-  color: #0088cc;
-  text-decoration: none;
-  font-weight: 600;
-}
-.karta-tg a:hover { text-decoration: underline; }
